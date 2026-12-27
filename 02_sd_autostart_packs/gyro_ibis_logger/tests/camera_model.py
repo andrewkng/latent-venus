@@ -101,6 +101,16 @@ class Camera:
             except Exception:
                 uc.mem_map(a & ~0xFFF, 0x1000, UC_PROT_ALL)
             uc.mem_write(a, struct.pack("<Q", stock))
+        if L.S35 == "B465":
+            uc.mem_map(L.ACTIVE_DRIVER & ~0xFFF, 0x1000, UC_PROT_ALL)
+            uc.mem_write(L.ACTIVE_DRIVER, struct.pack("<I", 13))
+        if L.S35 in L.ANA:
+            for a, value in L.ANA_GUARDS:
+                try:
+                    uc.mem_read(a, 4)
+                except Exception:
+                    uc.mem_map(a & ~0xFFF, 0x1000, UC_PROT_ALL)
+                uc.mem_write(a, struct.pack("<I", value))
         for name, a, original, _armed in L.SITES[:2]:
             uc.mem_write(a, struct.pack("<Q", original))
         uc.mem_write(g.DRIVE_BYTE, b"a")

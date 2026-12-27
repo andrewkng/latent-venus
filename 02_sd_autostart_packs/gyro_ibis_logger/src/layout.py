@@ -86,13 +86,96 @@ VARIANT_4KOG60, VARIANT_6K24, VARIANT_COUNT = 3, 4, 5            # 3 = like 0, b
 
 #: modes that also install a video mode -> its word list
 VIDEO_SPECS = {M_4KOG60: "video_4kog60.json", M_6K65: "video_6k65.json"}
-FULL_HEIGHT_65 = (4768, 3968)                                     # MODE=6K65: frame and sensor crop, 1:1
+FULL_HEIGHT_65 = (4768, 3968)  # MODE=6K65: frame and sensor crop, 1:1
+
+
+S35 = None
+DIAGNOSTIC = False
+# Reserved gap before CLIP_TAB. Snapshot of the last logger decision.
+S_DIAG_FILE, S_DIAG_COUNT, S_DIAG_EDGE, S_DIAG_IBIS, S_DIAG_LAG, S_DIAG_PAGE, S_DIAG_START = range(
+    0xA0, 0xBC, 4
+)
+ANA_GUARDS = (
+    (0x11E3CDA0C, 13),
+    (0x11E3CDA10, 13),
+    (0x11E3F53B0, 0x1E3F5098),
+    (0x11E3F53B4, 1),
+    (0x11E3F511C, 12),
+)
+ANA = {"A443": (4096, 3072), "A465": (3680, 3072)}
+ALL_RATES = {"B443": "A443", "B465": "A465"}
+ANA.update({name: ANA[base] for name, base in ALL_RATES.items()})
+# P06 copies its 0x98-byte mode record to P05. Driver ID is the word at +0x14.
+ACTIVE_DRIVER = 0x10FA6DB28 + 0x14
+DRIVER_OFFSET = 20  # spare word in each 32-byte frame timing record
+FULL_TILES = 0x11E675F80
+FULL_PAGES = {3: 8, 4: 9, 5: 10, 6: 11}  # 24, 23.98, 25, 29.97
+
+
+def configure_extra_rates(name, spec):
+    global IBIS_SECONDS, VARIANTS, VARIANT_COUNT, EXT_CODE_MAX, ANA_GUARDS
+    with open(os.path.join(PACK_ROOT, "experiments", "s35", "extra_rates.json")) as handle:
+        spec["firmware_words"].extend(json.load(handle)[ALL_RATES[name]])
+    ANA_GUARDS += ((0x11E3CDA04, 13), (0x11E3CDA08, 13))
+    for page, fps, clocks in ((5, "25", 600), (6, "29.97", 616), (7, "50", 600)):
+        VIDEO[page] = (fps, ANA[name], ANA[name], 3072 * clocks / 96000)
+    if name == "B465":
+        # The full-height path must still select the stock 12-bit open-gate driver.
+        ANA_GUARDS += tuple((0x11E3CD960 + slot * 4, 1) for slot in range(37, 41))
+        ANA_GUARDS += ((0x11E3F415C, 12),)
+        with open(os.path.join(SPEC_DIR, "video_6k65.json")) as handle:
+            full = json.load(handle)
+        (ptr,) = [r for r in full["firmware_words"] if int(r["patch"], 16) == TILES_65]
+        ptr["patch"] = hex(FULL_TILES)
+        spec["firmware_words"].extend(full["firmware_words"])
+        EXT_CODE_MAX = FULL_TILES - EXT_CODE
+        for page, target in FULL_PAGES.items():
+            VIDEO[target] = (VIDEO[page][0], FULL_HEIGHT_65, FULL_HEIGHT_65, 25.0)
+    VARIANT_COUNT = max(VIDEO) + 1
+    VARIANTS = EXT_CODE - VARIANT_COUNT * VARIANT_SIZE
+    IBIS_SECONDS = 138
+    if ibis_layout()["end"] > VARIANTS:
+        raise ValueError("S35 pages would overlap the IBIS ring")
+
+
+def configure_s35(name, diagnostic=False):
+    """Select one 3.3K profile before importing the cached assemblers."""
+    global S35, DIAGNOSTIC, DAT_MAGIC, TILES_65_DATA
+    if S35 or name not in ANA:
+        raise ValueError(name)
+    with open(os.path.join(PACK_ROOT, "experiments", "s35", "plans_ana.json")) as f:
+        (spec,) = [s for s in json.load(f) if s["name"] == ALL_RATES.get(name, name)]
+    expected = bytearray(64)
+    struct.pack_into("<HH", expected, 0, 2, 63 if ANA[name][0] == 4096 else 57)
+    for offset, rows in ((8, 4), (24, 8), (48, 6)):
+        struct.pack_into(f"<{rows}H", expected, offset, rows, *([96 // rows] * (rows - 1)))
+    if (
+        tuple(spec["frame"]) != ANA[name]
+        or int(spec["scratch_va"], 16) != TILES_65
+        or bytes.fromhex(spec["scratch_hex"]) != expected
+    ):
+        raise ValueError("S35 plan mismatch")
+    S35 = name
+    DIAGNOSTIC = diagnostic
+    MODES[name] = MODES.pop("6K65")
+    DAT_MAGIC = int.from_bytes(name.encode(), "little")
+    TILES_65_DATA = bytes(expected)
+    VIDEO_SPECS[M_6K65] = spec
+    # Native APS-C low rates share the faster scan's slot. Timing is estimated.
+    for i, fps in enumerate(("48", "47.95", "24", "23.98"), 1):
+        clocks = 625 if fps in ("48", "24") else 616
+        VIDEO[i] = (fps, ANA[name], ANA[name], 3072 * clocks / 96000)
+    if name in ALL_RATES:
+        configure_extra_rates(name, spec)
 
 
 def video_words(mode: int = M_4KOG60) -> list[tuple[int, int, int]]:
-    """(address, stock value, new value) of every firmware word of a camera-proven video mode."""
-    with open(os.path.join(SPEC_DIR, VIDEO_SPECS[mode]), encoding="utf-8") as handle:
-        return [(int(w["va"], 16), int(w["stock"], 16), int(w["patch"], 16)) for w in json.load(handle)["firmware_words"]]
+    """(address, stock value, new value) of every firmware word of the selected video mode."""
+    spec = VIDEO_SPECS[mode]
+    if isinstance(spec, str):
+        with open(os.path.join(SPEC_DIR, spec), encoding="utf-8") as handle:
+            spec = json.load(handle)
+    return [tuple(int(w[k], 16) for k in ("va", "stock", "patch")) for w in spec["firmware_words"]]
 
 
 def frame_ticks(variant: int) -> int:
@@ -122,6 +205,7 @@ X_VIDEO, X_PAGE, X_STATUS, X_ONE_FILE = (EXT_CODE + 4 * i for i in range(4))
 
 #: Two steps of the logger's writer, with their first instruction.  The first becomes a branch to X_ONE_FILE, which goes on to
 #: either step, so a clip that gets a JSONL gets no .GCSV and .IBS.  Nothing else in the logger changes.
+W_RELEASE = 0x11E5B6EE4  # pinned writer queue release, after success accounting
 W_GCSV, W_GCSV_WORD = 0x11E5B6A54, 0xB9402E84      # ldr w4, [x20, #D_NUM]
 W_JSONL, W_JSONL_WORD = 0x11E5B6C1C, 0x340015B5    # cbz w21, w_success
 
@@ -132,6 +216,8 @@ def logger_image() -> bytes:
     for site, word in ((W_GCSV, W_GCSV_WORD), (W_JSONL, W_JSONL_WORD)):
         if struct.unpack_from("<I", code, site - g.CODE_ADDR)[0] != word:
             raise RuntimeError("the logger's writer is not the expected one at 0x%X" % site)
+    if S35 and struct.unpack_from("<II", code, W_RELEASE-g.CODE_ADDR) != (0xB9400A80, 0xB9400E81):
+        raise RuntimeError("unexpected writer release code")
     struct.pack_into("<I", code, W_GCSV - g.CODE_ADDR, g.branch_word(W_GCSV, X_ONE_FILE))
     return bytes(code)
 
@@ -222,13 +308,16 @@ F_LOGGER = 1                                                   # not copied in C
 
 
 def segments(supervisor: bytes, extension: bytes) -> list[tuple[str, int, bytes, int]]:
-    return [("supervisor", SUP_CODE, supervisor, 0),
+    segments = [("supervisor", SUP_CODE, supervisor, 0),
             ("bootstrap", g.BOOTSTRAP_ADDR, g.BOOTSTRAP_CODE, F_LOGGER),
             ("logger", g.CODE_ADDR, logger_image(), F_LOGGER),
             ("control", g.CTRL_ADDR, control_image(), F_LOGGER),
             ("modes", VARIANTS, b"".join(variant_page(v) for v in range(VARIANT_COUNT)), F_LOGGER),
             ("extension", EXT_CODE, extension, F_LOGGER),
             ("tiles", TILES_65, TILES_65_DATA, F_LOGGER)]
+    if S35 == "B465":
+        segments.append(("full_tiles", FULL_TILES, struct.pack("<2H",2,75).ljust(64,b"\0"), F_LOGGER))
+    return segments
 
 
 def build_dat(supervisor: bytes, extension: bytes) -> bytes:
@@ -243,6 +332,11 @@ def build_dat(supervisor: bytes, extension: bytes) -> bytes:
 
 
 def default_config() -> bytes:
+    if S35 in ALL_RATES:
+        menu = "3.3K 4:3 APS-C or 6K 3:2 FULL" if S35 == "B465" else "3.3K 4:3 APS-C"
+        return f"MODE={S35}\r\n12-bit sensor. MOV {menu} HEVC. JSONL only. Cold boot.\r\n".encode()
+    if S35 in ANA:
+        return f"MODE={S35}\r\n12-bit sensor. MOV 3.3K 4:3 APS-C HEVC 23.98/24/47.95/48. JSONL only. Cold boot.\r\n".encode()
     with open(os.path.join(SPEC_DIR, "S9GYRO.CFG"), "rb") as handle:
         return handle.read().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
 

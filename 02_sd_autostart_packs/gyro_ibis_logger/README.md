@@ -1,5 +1,7 @@
 # gyro_ibis_logger · 陀螺仪 + IBIS 记录 SD 自启包 / Gyro + IBIS logger autostart pack（DC-S9 FW 0210）
 
+[实验版 S35 4:3、6:5 与全高 6:5 / Experimental 12-bit S35 and full-height 6:5 packs](experiments/s35/README.md)
+
 > **当前文件是 1.7 版，2026-12-23 已上机：`MODE=6K65`、29.97p、一条 17 秒片段，视频旁只有一个完整的 `JSONL`；其他模式只用此前版本上过机。**能写 `JSONL` 的片段现在只写这一个文件，不再写 `GCSV` 和 `IBS`；写不出 `JSONL` 的片段仍保留原始文件。记录器本体只改动一条指令，其余与 1.6 版相同。
 >
 > **1.6 版，2026-12-23 已上机：`MODE=6K65` 在 29.97p 录制一条 13.5 秒片段，视频与 `JSONL` 均完整；23.98p 未试。**它新增 `MODE=6K65`：6K 全高 6:5（4768×3968）视频模式加记录，见[说明](#6k65说明)。以下其他模式的结果来自 1.5 和 1.3 版。
