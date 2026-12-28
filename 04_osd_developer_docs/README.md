@@ -2,7 +2,7 @@
 
 本目录同步收录 `lumix-s9-end` 工程 **2026-12-16** 维护基线的 **12 份文档**：4 份中英双语核心 OSD 开发者手册 / 验证 SOP，以及其中直接引用的 8 份上游关联手册。所有文件均为上游原档逐字节拷贝，未改动正文。
 
-> **基线提示**：本目录文档反映的是 2026-12-16 的上游基线（当时为中文 OSD、`S9MOD.TXT`、17 档目录）。当前最新 **`v1.0.6`（`S9_0210_1.0.6_CN.zip` / `S9_0210_1.0.6_EN.zip`，7 文件含外置字库 `S9FONT.BIN`、修复 `0x0118/0x011B` NTSC 起录、`S9CORE.BIN` 软余量 `20+ KiB`、唤醒 `~84ms`、23 档载荷 / 22 项菜单、UHS-I SDR104、17 点位拍照 `1/16000s`、SD 日志、PR #5 陀螺仪共存默认关）** 请参阅 [../03_osd_firmware_pack/README.md](../03_osd_firmware_pack/README.md)。
+> **基线提示**：本目录文档反映的是 2026-12-16 的上游基线（当时为中文 OSD、`S9MOD.TXT`、17 档目录）。当前最新 **`v1.0.9`（`S9_0210_1.0.9_CN.zip` / `S9_0210_1.0.9_EN.zip`，7 文件含外置字库 `S9FONT.BIN`、T43 取景修复、二次开机 Layer0 守护、冷启 `S9LOG_PREV.BIN` 黑匣子、可开关 `模式状态码`、`S9CORE.BIN` 软余量 `17 KiB+`、23 档载荷 / 22 项菜单、UHS-I SDR104、17 点位拍照 `1/16000s`、PR #5 陀螺仪共存默认关）** 请参阅 [../03_osd_firmware_pack/README.md](../03_osd_firmware_pack/README.md)。
 
 ## 核心文档（中英双语）
 
@@ -43,7 +43,7 @@
 
 This directory mirrors **12 documents** from the **lumix-s9-end** project at its **2026-12-16** maintenance baseline: four core bilingual OSD developer manuals / verification SOPs, plus the eight upstream reference manuals they cite directly. Every file is a byte-identical copy of the upstream original; the document bodies are unmodified.
 
-> **Baseline note**: these documents capture the 2026-12-16 upstream baseline (Chinese-only OSD, `S9MOD.TXT`, 17-entry catalog). For the latest **`v1.0.6` (`S9_0210_1.0.6_EN.zip` / `S9_0210_1.0.6_CN.zip`, 7 files incl. external `S9FONT.BIN`, `0x0118/0x011B` NTSC recording fix, `20+ KiB` core headroom, ~84ms wake, 22 visible / 23 PKG profiles, UHS-I SDR104, 17-site photo `1/16000s`, `S9LOG.BIN` logger, PR #5 gyro coexistence default OFF)**, see [../03_osd_firmware_pack/README.md](../03_osd_firmware_pack/README.md).
+> **Baseline note**: these documents capture the 2026-12-16 upstream baseline (Chinese-only OSD, `S9MOD.TXT`, 17-entry catalog). For the latest **`v1.0.9` (`S9_0210_1.0.9_EN.zip` / `S9_0210_1.0.9_CN.zip`, 7 files incl. external `S9FONT.BIN`, T43 Live View fix, second-boot Layer0 wake guard, cold-boot `S9LOG_PREV.BIN` black box, toggleable `HEX BADGE`, `17 KiB+` core headroom, 22 visible / 23 PKG profiles, UHS-I SDR104, 17-site photo `1/16000s`, PR #5 gyro coexistence default OFF)**, see [../03_osd_firmware_pack/README.md](../03_osd_firmware_pack/README.md).
 
 ### Core documents (bilingual)
 

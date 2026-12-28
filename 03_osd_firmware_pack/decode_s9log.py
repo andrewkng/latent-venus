@@ -19,6 +19,7 @@ EVENT_NAMES = {
     0x02: "PERSIST_STATUS",
     0x05: "SD_BG_OK",
     0x06: "FONT_RETRY",
+    0x07: "BLACKBOX_PREV",
     0x10: "REPLAY_WARM_OK",
     0x11: "REPLAY_BUSY",
     0x12: "REPLAY_24HZ_DROP",
@@ -36,6 +37,8 @@ EVENT_NAMES = {
     0x2A: "WAKE_GATE_SAMPLE",
     0x2B: "WAKE_GATE_CHG",
     0x2C: "WAKE_PLANE_ACT",
+    0x2D: "WAKE_DROP_SNAP",
+    0x2E: "OSD_GUARD",
     0x30: "SWITCH",
     0x31: "SWITCH_OK",
     0x40: "REC_EDGE",
@@ -71,6 +74,8 @@ def fmt_detail(ev: int, arg0: int, arg1: int) -> str:
         return f"cfg_mode=0x{arg0:04X} wake={lo} ext=0x{hi:04X}"
     if ev == 0x06:
         return f"font_status={arg0} retries={lo} glyphs={hi}"
+    if ev == 0x07:
+        return f"archived prev_boot={arg0} prev_seq={arg1}"
     if ev == 0x10:
         return f"active=0x{arg0:04X} C5928=0x{lo:04X} target=0x{hi:04X}"
     if ev == 0x11:
@@ -117,8 +122,33 @@ def fmt_detail(ev: int, arg0: int, arg1: int) -> str:
         pl = (arg0 >> 8) & 0xFF
         return f"diag={dg} plane_last={pl} wait_ticks={lo} plane_sent={hi}"
     if ev == 0x2C:
-        act = "OSD_REFRESH" if arg0 == 1 else ("P06_PLANE_END" if arg0 == 2 else str(arg0))
+        _acts = {1: "OSD_REFRESH", 2: "P06_PLANE_END", 3: "OSD_REFRESH_UNCOND", 4: "P06_PLANE_END_T2"}
+        act = _acts.get(arg0, str(arg0))
         return f"act={act} wait_ticks={lo} sent_at={hi}"
+    if ev == 0x2D:
+        ac30 = arg1 & 0xF
+        dirty = [n for b, n in ((4, "AC40"), (5, "AC42"), (6, "AC43"), (7, "AC45"), (8, "AC28")) if arg1 & (1 << b)]
+        flg = [n for b, n in ((9, "1CCE"), (10, "1706=4"), (11, "1223"), (12, "1269"), (13, "BB6F"), (14, "BB70"), (15, "REC")) if arg1 & (1 << b)]
+        raw0 = (arg1 >> 16) & 0xFFFF
+        return f"C512=0x{arg0:04X} ac30=0x{ac30:X} dirty=[{','.join(dirty)}] flags=[{','.join(flg)}] raw0=0x{raw0:04X}"
+    if ev == 0x2E:
+        kind = arg0 & 0xFF
+        plane = (arg0 >> 8) & 0xFF
+        b0 = arg1 & 0xFF
+        b1 = (arg1 >> 8) & 0xFF
+        b2 = (arg1 >> 16) & 0xFF
+        b3 = (arg1 >> 24) & 0xFF
+        names = {0: "HB", 1: "REASSERT", 2: "SETTLE_DROP", 3: "WARM_RELOAD", 4: "GUARD_CLOSE"}
+        kn = names.get(kind, str(kind))
+        if kind == 0:
+            return f"kind=HB plane={plane} attr0A={b0} attr9=0x{b1:02X} present_err={b2} recover={b3}"
+        if kind in (1, 4):
+            return f"kind={kn} plane={plane} attr0A={b0} attr9=0x{b1:02X} loss_checks={b2} recover={b3}"
+        if kind == 2:
+            return f"kind=SETTLE_DROP plane={plane} attr0A={b0} present_err={b2} b2_retry={b3}"
+        if kind == 3:
+            return f"kind=WARM_RELOAD mode_ret=0x{arg1:08X}"
+        return f"kind={kind} plane={plane} arg1=0x{arg1:08X}"
     if ev == 0x30:
         return f"active=0x{arg0:04X} ret=0x{lo:04X} target=0x{hi:04X}"
     if ev == 0x31:

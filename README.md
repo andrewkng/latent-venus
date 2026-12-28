@@ -2,7 +2,7 @@
 
 > **Latent Venus** 是一个 LUMIX DC-S9（FW 0210）/ Venus Engine 固件研究项目。名字取自摄影中的「潜影」（latent image）——能力早已存在于机器之中，只是等待显影。
 
-[中文](#中文) · [English](#english) · [Standalone English Edition (README_EN.md)](README_EN.md) · [v1.0.6 发布说明 (CN/EN)](03_osd_firmware_pack/RELEASE_NOTES_1.0.6.md)
+[中文](#中文) · [English](#english) · [Standalone English Edition (README_EN.md)](README_EN.md) · [v1.0.9 发布说明 (CN/EN)](03_osd_firmware_pack/RELEASE_NOTES_1.0.9.md)
 
 ![Latent Venus 宣传图](03_osd_firmware_pack/previews/promo_stable10_beta_zh_16x9.png)
 
@@ -10,7 +10,7 @@
 
 > ⚠️ **重要提示：需要全功能 TYPE-C 或 USB 3.0 接口及数据线，否则会导致无法刷入。**
 
-> **兄弟项目**：[lumix-s9-mod](https://github.com/wlxz-v/lumix-s9-mod) 专注 **100% RAM-only 运行期固件调制**（ProRes / All-Intra 解锁、真 0% 降噪与锐化、自定义传感器读出模式等）；本仓库 **latent-venus** 负责 **Flash State 8 持久化底座、SD 卡自启功能包、以及通用 5 栏多语言 OSD 扩展菜单固件包（最新：`v1.0.6` 中文 `S9_0210_1.0.6_CN.zip` / 英文 `S9_0210_1.0.6_EN.zip`，**7 文件**含外置字库 `S9FONT.BIN`，修复 `0x0118/0x011B` NTSC 起录；NTSC 下 HUD 显示 `FHD 100p` 为预期安全载体行为，实录 `119.88p`）**。
+> **兄弟项目**：[lumix-s9-mod](https://github.com/wlxz-v/lumix-s9-mod) 专注 **100% RAM-only 运行期固件调制**（ProRes / All-Intra 解锁、真 0% 降噪与锐化、自定义传感器读出模式等）；本仓库 **latent-venus** 负责 **Flash State 8 持久化底座、SD 卡自启功能包、以及通用 5 栏多语言 OSD 扩展菜单固件包（最新正式版：`v1.0.9` 中文 `S9_0210_1.0.9_CN.zip` / 英文 `S9_0210_1.0.9_EN.zip`，**7 文件**含外置字库 `S9FONT.BIN`，修复 T43 模式切换后取景比例异常、二次开机 Layer0 唤醒守护、冷启 `S9LOG_PREV.BIN` 黑匣子与可开关状态角标，保留 `0x0118/0x011B` NTSC 安全载体）**。
 
 ### 可移植性约定
 
@@ -37,13 +37,13 @@ latent-venus/                                  [根目录：总项目]
 │   ├── gyro_ibis_logger/                      [陀螺仪 + IBIS 记录器 v1.7（6K30 / 6KOG / 6K65 已上机）]
 │   ├── prores_alli/                           [ProRes + All-Intra 双文件自启包]
 │   └── sd_playback_fix/                       [高速卡回放秒进 + V60 开机直进 UHS-II 单文件包，真机已验证]
-├── 03_osd_firmware_pack/                      [③ 通用 5 栏多语言 OSD 固件包（最新 v1.0.6，7 文件含外置字库，22 可见 / 23 载荷）]
+├── 03_osd_firmware_pack/                      [③ 通用 5 栏多语言 OSD 固件包（最新 v1.0.9，7 文件含外置字库，22 可见 / 23 载荷）]
 │   ├── README.md                              中英双语索引、SHA-256 清单与部署步骤
-│   ├── RELEASE_NOTES_1.0.6.md                 v1.0.6 发布说明（修复 0x0118/0x011B NTSC 起录 + 载体说明）
-│   ├── S9_0210_1.0.6_CN.zip / .json           最新中文 UI 7 文件包 53,144 B + 校验清单
-│   ├── S9_0210_1.0.6_EN.zip / .json           最新纯英文 UI 7 文件包 53,334 B + 校验清单
-│   ├── RELEASE_NOTES_1.0.5.md                 v1.0.5 历史发布说明（外置字库 S9F1 + 唤醒 10× 提速）
-│   ├── S9_0210_1.0.5_CN.zip / _EN.zip         上一版归档（7 文件，存在 0x0118/0x011B NTSC 起录问题）
+│   ├── RELEASE_NOTES_1.0.9.md                 v1.0.9 发布说明（T43 取景修复 + Layer0 唤醒守护 + 黑匣子 + 可开关状态码）
+│   ├── S9_0210_1.0.9_CN.zip / .json           最新中文 UI 7 文件包 54,489 B + 校验清单
+│   ├── S9_0210_1.0.9_EN.zip / .json           最新纯英文 UI 7 文件包 54,636 B + 校验清单
+│   ├── RELEASE_NOTES_1.0.6.md                 v1.0.6 历史发布说明（0x0118/0x011B NTSC 起录修复 + 实拍验证）
+│   ├── S9_0210_1.0.6_CN.zip / _EN.zip         上一版归档（7 文件，真机验证 NTSC 安全载体）
 │   ├── decode_s9log.py                        S9LOG.BIN 解码器（含 0x06/0x2B/0x2C 新事件）
 │   ├── S9_0210_1.0.3_CN.zip / _EN.zip         上一版归档（6 文件，内嵌字库）
 │   ├── S9_0210_1.0.1_CN.zip / _EN.zip         历史归档（21 可见 / 22 载荷）
@@ -57,19 +57,23 @@ latent-venus/                                  [根目录：总项目]
     └── android_src/                           零依赖纯 Java Android 工程源码（AGP 8.5.2 / minSdk 24）
 ```
 
-### 最新版本：`v1.0.6`（`1.0.6_CN` 中文 & `1.0.6_EN` 英文）— 22 可见项（23 载荷）· 5 栏 · **7 文件**
+### 最新版本：`v1.0.9`（`1.0.9_CN` 中文 & `1.0.9_EN` 英文）— 22 可见项（23 载荷）· 5 栏 · **7 文件**
 
 | 语言包 / 组件 | 压缩包 | 核心大小 | Zip SHA-256 |
 | --- | --- | ---: | --- |
-| **中文界面 · 最新（`v1.0.6`）** | [S9_0210_1.0.6_CN.zip](03_osd_firmware_pack/S9_0210_1.0.6_CN.zip) (`53,144 B`, 7 文件) | `38,288 B`（软余量 **`20,080 B`**） | `e8d76d582876654195210681957b5dc578fcbacbaed68fcf11c01851d1fd6f77` |
-| **English UI · Latest (`v1.0.6`)** | [S9_0210_1.0.6_EN.zip](03_osd_firmware_pack/S9_0210_1.0.6_EN.zip) (`53,334 B`, 7 文件) | `38,328 B`（软余量 **`20,040 B`**） | `28440e9f7c5f20e3899c7db02333869a574422563a82cfea8a41af73d0354751` |
-| **上一版归档（`v1.0.5`，7 文件）** | [CN](03_osd_firmware_pack/S9_0210_1.0.5_CN.zip) / [EN](03_osd_firmware_pack/S9_0210_1.0.5_EN.zip) | `38.3 KB` | 存在 `0x0118/0x011B` NTSC `0x0177` 无法起录问题 |
+| **中文界面 · 最新（`v1.0.9`）** | [S9_0210_1.0.9_CN.zip](03_osd_firmware_pack/S9_0210_1.0.9_CN.zip) (`54,489 B`, 7 文件) | `41,228 B`（软余量 **`17,140 B`**） | `b242b2a6f9f0ffa514d902571f5a00a71d7171b8aee215797b0ee9a430aecd7e` |
+| **English UI · Latest (`v1.0.9`)** | [S9_0210_1.0.9_EN.zip](03_osd_firmware_pack/S9_0210_1.0.9_EN.zip) (`54,636 B`, 7 文件) | `41,276 B`（软余量 **`17,092 B`**） | `41596c26f681b364f9947174114e49f3d8606d606d24506d9b70153ba77109b8` |
+| **上一版归档（`v1.0.6`，7 文件）** | [CN](03_osd_firmware_pack/S9_0210_1.0.6_CN.zip) / [EN](03_osd_firmware_pack/S9_0210_1.0.6_EN.zip) | `38.3 KB` | 修复 `0x0118/0x011B` NTSC 起录（真机已验证 `119.88p`） |
 | **Android 手机端底座刷写 App（`v2.2.1` · 双语）** | [LatentVenus-BaseFlasher-2.2.1.apk](05_android_base_flasher/LatentVenus-BaseFlasher-2.2.1.apk) (`117,967 B`) | 内置 `lv-plan/1` + 17 扇区 | `f762d3eec30b01b22fe66f83276c5f05212db1c4307e48a733494d7920e202f5` |
 
-#### `v1.0.5 → v1.0.6` 重点修复
+#### `v1.0.6 → v1.0.9` 重点修复与新增（`v1.0.9` 真机轮测 `PENDING`）
 
-- **修复 `0x0118`（`HFR 3KOG 2880 120P`）与 `0x011B`（`HFR 2.3K 6:5 120P`）在 NTSC 下无法拍摄**：两档均劫持 `0x11E3F5910` 为 `(drv=0x09, fps=10000, 448×2142/ws60)`；`TEST10` 将其 NTSC 载体改为 `0x0177`（`fps=11988`）后落回原厂 `0x11E3F5B70`（`vmax=1760 < 1984`）导致起录失败。`v1.0.6` 已将其回退至安全载体 **`0x00FB`**（`0x0119`/`0x011A` 保持 `0x0177/0x00FB/0x00FB`）并恢复 `__carrier_set_qual_hook` 隔离。
-- **预期行为说明**：**NTSC 下 `0x0118` / `0x011B` 原厂 HUD 显示 `FHD 100p`（`0x00FB`）属预期安全载体行为**，实拍原片已验证为 **`119.88p` 全码率**（`P1058192.MOV` `2880×1920` `1260/1260` 唯一帧、`P1058191.MOV` `2304×1920` `720/720` 唯一帧，音画严格同步、无重复帧节奏）。详情见 [RELEASE_NOTES_1.0.6.md](03_osd_firmware_pack/RELEASE_NOTES_1.0.6.md)。
+- **T43 模式切换后实时取景比例修复（`1.0.8` 合入）**：`__ca_commit_one` 提交后补调原生 `mode_reload`（`0x11C95D990`），切换隐藏档后取景比例立即生效，无需先开录一次。
+- **二次开机“假开/无显”防护（`1.0.8` 合入）**：菜单循环内增加 Layer0 失权检测与重配守护、热回放显示同步与 16 ms 假开复检，新增日志事件 **`0x2E OSD_GUARD`**。
+- **冷启动黑匣子 `A:\S9LOG_PREV.BIN`**：冷启（`boot_cnt==1`）空闲时先将上次 `S9LOG.BIN` 归档到 `S9LOG_PREV.BIN` 再写新日志，录制/菜单/唤醒忙时严格不写 SD；新增事件 **`0x07 BLACKBOX_PREV`**，`decode_s9log.py` 同步支持解码两个文件。
+- **真实状态角标做成可开关项（默认关）**：`扩展设置` 新增第 8 行 **`模式状态码`**（EN **`HEX BADGE`**，`OFF`/`ON`），开启后顶部右侧显示 `active:C5928:kind` 十六进制三元组（`x=684..828` 不压页码）；存于 `M3_EXT_FLAGS` bit8（`0x100`），兼容持久化到 `S9MOD.CFG`（`+0x0C`），旧配置默认关闭。
+- **菜单版本号修正**：OSD 标题修正为 **`S9 1.0.9`**（修复旧预览包显示 `S9 1.0.7` 的问题）。完整说明与取证方法见 [RELEASE_NOTES_1.0.9.md](03_osd_firmware_pack/RELEASE_NOTES_1.0.9.md)。
+- **保留 `v1.0.6` 真机验证成果**：`0x0118`/`0x011B` 维持 NTSC 安全载体 `0x00FB`（HUD 显示 `FHD 100p` 为预期行为，实拍仍为 `119.88p`）。
 
 #### `v1.0.3 → v1.0.5` 重点更新
 
@@ -107,7 +111,7 @@ latent-venus/                                  [根目录：总项目]
 ### 快速开始
 
 1. 确认相机为 **FW 0210** 且已刷入 **State 8** 底座（电脑端见 [01_state8_base/README.md](01_state8_base/README.md) 或 [S9_一键刷入工具.bat](S9_一键刷入工具.bat)；Android 手机端可使用 [05_android_base_flasher/](05_android_base_flasher/README.md)）。
-2. 按需**任选一个**语言包解压：`S9_0210_1.0.6_CN.zip`（中文）或 `S9_0210_1.0.6_EN.zip`（英文）。
+2. 按需**任选一个**语言包解压：`S9_0210_1.0.9_CN.zip`（中文）或 `S9_0210_1.0.9_EN.zip`（英文）。
 3. 将包内全部 **7 个文件**（`S9AUTO.BIN`、`S9CORE.BIN`、`S9MOD.PKG`、`S9MOD.CFG`、`S9GYRO.DAT`、`S9GYRO.CFG`、**`S9FONT.BIN`**）复制到 **SD 卡根目录**；切勿与旧版或其他独立 `S9AUTO.BIN` 混拷。
 4. 拔 USB → 关机 → **拆下电池静置 30 秒彻底断电** → 装回电池正常开机。
 5. 默认同时按 **`BACK + Q`** 唤醒 5 栏菜单（可在「扩展设置」改为 `单按Q` / `2xBACK` / `2xQ`）。
@@ -130,8 +134,8 @@ latent-venus/                                  [根目录：总项目]
 | `01_state8_base/` | State 8 Flash 持久化底座（8 步刷写、断点续传、完整卸载回 State 0） | 离线 270/270 + 62/62；已上机部署 |
 | `02_sd_autostart_packs/prores_alli/` | 独立双文件自启包（ProRes + 43 项 All-Intra） | 离线 11/11 彩排通过 |
 | `02_sd_autostart_packs/sd_playback_fix/` | 独立单文件自启包（`S9AUTO.BIN` `1,896 B`，修复高速卡回放黑屏卡顿；@JimiZhou · PR #2） | **2026-12-20 真机已验证** |
-| `02_sd_autostart_packs/gyro_ibis_logger/` | 独立陀螺仪 + IBIS 记录包 v1.7（`1,384 B` + `33,280 B` + CFG；@yshui1 · PR #5） | `6K30` (1.3)、`6KOG` (1.5)、`6K65` (1.7) **已上机**；已并入 `v1.0.6` 共存（默认 `OFF`） |
-| `03_osd_firmware_pack/` | 通用 5 栏多语言 OSD（**`v1.0.6`**，**7 文件**含 `S9FONT.BIN`，22 可见 / 23 载荷，唤醒 `~84ms`，修复 `0x0118/0x011B` NTSC 起录，含 4 档 HFR、SDR104、17 点位 `1/16000s`、SD 日志） | **CN/EN 50/50 + `0x0118/0x011B` 实拍 PASS** |
+| `02_sd_autostart_packs/gyro_ibis_logger/` | 独立陀螺仪 + IBIS 记录包 v1.7（`1,384 B` + `33,280 B` + CFG；@yshui1 · PR #5） | `6K30` (1.3)、`6KOG` (1.5)、`6K65` (1.7) **已上机**；已并入 `v1.0.6+`（当前 `v1.0.9`）共存（默认 `OFF`） |
+| `03_osd_firmware_pack/` | 通用 5 栏多语言 OSD（**`v1.0.9`**，**7 文件**含 `S9FONT.BIN`，22 可见 / 23 载荷，T43 取景修复、Layer0 唤醒守护、`S9LOG_PREV.BIN` 黑匣子、可开关状态码，含 4 档 HFR、SDR104、17 点位 `1/16000s`） | **离线回归全过 / `0x0118/0x011B` 实拍 PASS / v1.0.9 真机验收 PENDING** |
 | `04_osd_developer_docs/` | 12 份开发者手册（2026-12-16 基线镜像） | 参考镜像 |
 | `05_android_base_flasher/` | Android 手机端底座刷写与串口开关 App（`v2.2.1`，Material Design 3，中英双语，含源码） | 离线构建与载荷 SHA-256 校验通过；真机 OTG 持续适配中 |
 
@@ -158,9 +162,9 @@ latent-venus/                                  [根目录：总项目]
 
 > ⚠️ **Important: requires a full-featured Type-C or USB 3.0 port and a data cable; otherwise flashing will fail.**
 
-See the standalone English overview in **[README_EN.md](README_EN.md)** and the full bilingual **`v1.0.3 → v1.0.5`** changelog & checksums in **[03_osd_firmware_pack/RELEASE_NOTES_1.0.5.md](03_osd_firmware_pack/RELEASE_NOTES_1.0.5.md)**.
+See the standalone English overview in **[README_EN.md](README_EN.md)** and the full bilingual **`v1.0.6 → v1.0.9`** changelog & checksums in **[03_osd_firmware_pack/RELEASE_NOTES_1.0.9.md](03_osd_firmware_pack/RELEASE_NOTES_1.0.9.md)**.
 
-- **Latest English UI (`v1.0.5`, 7 files incl. `S9FONT.BIN`, pure ASCII, 22 visible / 23 PKG)**: [`03_osd_firmware_pack/S9_0210_1.0.5_EN.zip`](03_osd_firmware_pack/S9_0210_1.0.5_EN.zip) (`53,322 B`, SHA-256 `ff54dc2569252e91e322f986f50eb52b9177f9a19c37f562f3507f66e90ec35a`)
-- **Latest Chinese UI (`v1.0.5`, 7 files incl. `S9FONT.BIN`, 22 visible / 23 PKG)**: [`03_osd_firmware_pack/S9_0210_1.0.5_CN.zip`](03_osd_firmware_pack/S9_0210_1.0.5_CN.zip) (`53,133 B`, SHA-256 `75d1b7f0f721743db4cb969ba8682246cd6ac95fe871e2764bfe58650e668466`)
+- **Latest English UI (`v1.0.9`, 7 files incl. `S9FONT.BIN`, pure ASCII, 22 visible / 23 PKG)**: [`03_osd_firmware_pack/S9_0210_1.0.9_EN.zip`](03_osd_firmware_pack/S9_0210_1.0.9_EN.zip) (`54,636 B`, SHA-256 `41596c26f681b364f9947174114e49f3d8606d606d24506d9b70153ba77109b8`)
+- **Latest Chinese UI (`v1.0.9`, 7 files incl. `S9FONT.BIN`, 22 visible / 23 PKG)**: [`03_osd_firmware_pack/S9_0210_1.0.9_CN.zip`](03_osd_firmware_pack/S9_0210_1.0.9_CN.zip) (`54,489 B`, SHA-256 `b242b2a6f9f0ffa514d902571f5a00a71d7171b8aee215797b0ee9a430aecd7e`)
 - **Android Base Flasher App (`v2.2.1`, Bilingual CN/EN, Material Design 3)**: [`05_android_base_flasher/LatentVenus-BaseFlasher-2.2.1.apk`](05_android_base_flasher/LatentVenus-BaseFlasher-2.2.1.apk) (`117,967 B`, SHA-256 `f762d3eec30b01b22fe66f83276c5f05212db1c4307e48a733494d7920e202f5`)
 - **Portability**: zero absolute paths anywhere in this repository.
