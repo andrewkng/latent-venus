@@ -184,9 +184,9 @@ log at the call sites.
 2. Copy all seven files from `S9_0210_1.0.6_EN.zip` (or `_CN.zip`) to the card
    root, then **replace `S9AUTO.BIN`** with [`sd_root/S9AUTO.BIN`](sd_root/S9AUTO.BIN).
 3. Power off, **remove the battery for 30 seconds**, reinstall, boot normally.
-4. Set Photo Style to **ARRI LogC3**, select a **user-loaded** LUT under Log View
-   Assist — this is the configuration the patch was verified with — and turn
-   **LUT View Assist (Monitor) = ON**.
+4. Set Photo Style to **ARRI LogC3**, select a LUT under Log View Assist — either
+   `Vlog_709` or one you have loaded; see limitation 1 on the built-in `ARRI 709`
+   profile — and turn **LUT View Assist (Monitor) = ON**.
 5. **Rollback**: restore the stock `S9AUTO.BIN` from the archive (or delete the
    seven files) → pull the battery for 30 seconds → boot normally.
 
@@ -223,13 +223,9 @@ asserted byte-identical to the binary that was tested on the camera
   match** (without affecting the other site), and a no-op re-run against an
   already-patched image.
 - **Real camera, DC-S9 FW 0210, 2026-12-28**: with Photo Style = ARRI LogC3, a
-  **user-loaded** LUT selected under Log View Assist, and LUT View Assist
-  (Monitor) ON, **the preview is corrected**. With neither write the toggle
-  reverts to off; with only `0x11C56AC84` the toggle holds but the preview stays
-  flat.
-- **Not exercised**: selection of the camera's **built-in** LUT profiles was not
-  part of validating these two writes, and they are not claimed to change it in
-  either direction.
+  LUT selected under Log View Assist, and LUT View Assist (Monitor) ON, **the
+  preview is corrected**. With neither write the toggle reverts to off; with only
+  `0x11C56AC84` the toggle holds but the preview stays flat.
 - **Recording unaffected**: clips shot either side of the deploy were compared
   with `ffprobe` and are identical — `P1020730` (pre-patch) and `P1020736` /
   `P1020738` (post-patch) all report `bt2020nc` / `arib-std-b67` / `bt2020`.
@@ -242,14 +238,30 @@ asserted byte-identical to the binary that was tested on the camera
 
 All of these are **open** and stated here rather than worked around.
 
-1. **Playback-mode View Assist is still not applied to ARRI clips**, although it
-   is for V-Log clips. This pack covers **live monitoring only**. Under separate
-   investigation; the current suspicion is that playback classifies ARRI clips
-   from the clip's own recorded colour tags (`transfer = arib-std-b67`, i.e.
-   HLG) rather than from camera state, but that is not established.
-2. **FW 0210 only.** The expected-value guards mean the writes no-op on any
+1. **The built-in `ARRI 709` LUT profile does not hold** — selecting it reverts
+   to `Vlog_709`. This is **pre-existing stock behaviour**: it was observed on
+   clean unpatched firmware, and again on this two-write build (card MD5
+   `3f6d7133`, after a battery pull). These two writes **neither cause nor fix
+   it**, and built-in LUT profile selection is out of scope for this patch. Live
+   View Assist works on ARRI LogC3 with whichever LUT *does* hold — `Vlog_709`
+   or a user-loaded LUT.
+2. **Playback-mode View Assist is still not applied to ARRI clips**, although it
+   is for V-Log clips. This pack covers **live monitoring only**. The cause has
+   been **identified**, and it is in the clip rather than in the firmware:
+   playback decides from the Photo Style tag recorded in each clip's MakerNote,
+   tag `0x89` — V-Log `0x11` gets the LUT, ARRI `0x17` does not. That is why no
+   firmware-side playback gate was locatable over CDC. Evidence: a clip with
+   **only** that tag changed (`P1020745`) applies the LUT in playback, while a
+   clip carrying all the candidate edits (`P1020743`) does **not** — so the tag
+   alone is determinative, and at least one of the other edits independently
+   breaks playback. Identified, not fully characterised.
+   Editing recorded clips is **not** a recommended workaround: it rewrites
+   footage and leaves the file self-contradictory, since the MOV
+   `CaptureGamma` field would still read `ARRI LogC3` while the MakerNote
+   claimed V-Log. It is given here as the mechanism, not as a fix.
+3. **FW 0210 only.** The expected-value guards mean the writes no-op on any
    firmware whose words differ, but no other firmware has been tried.
-3. **Mono HLG (`0x30`) is also routed down the V-Log path** by the second write,
+4. **Mono HLG (`0x30`) is also routed down the V-Log path** by the second write,
    since `isLogOrARRI` covers it too. Narrowing this would mean retargeting only
    the individual display-path `bl isVLogPair` sites instead of the function
    itself (103 sites in total).
