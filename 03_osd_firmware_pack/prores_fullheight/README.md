@@ -24,9 +24,8 @@ Time estimates use the original rates. Regular ProRes retains Standard and HQ.
 | 4:3 | 3840 × 2880 | 441 |
 | UHD | 3840 × 2560 | 392 |
 
-C4K and 6:5 recorded on camera. The other three modes still need camera
-tests. Rates scale from a 6:5 clip by pixel count. The 6K estimate exceeds
-the V90 minimum. Test it last.
+All five modes were tested on a DC-S9. Rates scale from a 6:5 clip by
+pixel count. The 6K estimate exceeds the V90 minimum. Test it last.
 
 For gyro logging, set `MODE=AUTO` in `S9GYRO.CFG`. A 6:5 test produced
 continuous 500 Hz samples with a 4768 × 3968 crop. The 25 ms readout
