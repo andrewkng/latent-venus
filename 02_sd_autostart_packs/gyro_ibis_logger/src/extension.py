@@ -52,6 +52,8 @@ v_ready:"""
     if L.DIAGNOSTIC:
         LINES["decision"] = "decision: file %u, frame events %u, fps x1000 %u, page %u\r\n"
         LINES["sync"] = "sync: edge %u, first frame ticks %u, IBIS samples %u, start usable %u\r\n"
+    if L.UNIV:
+        LINES["univ"] = "UNIV: format %u, quality ID %u, driver %u, area %u, timing estimated\r\n"
     strings = "\n".join("t_%s:\n    %s" % (k, _bytes(v.encode() + b"\0")) for k, v in LINES.items())
     words, words65 = L.video_words(), L.video_words(L.M_6K65)
     table, table65 = ("\n".join("    .quad %#x, %#x, %#x" % w for w in ws) for ws in (words, words65))
@@ -162,6 +164,7 @@ p_validate:
 p_unknown:
     mov w8, #0
 """
+    if L.S35 or L.UNIV:
         # Unknown rate, missing first frame or failed patch: count as skipped.
         fallback = f"""ldr w0, [x19, #{g.C_SKIPPED:#x}]
     add w0, w0, #1
@@ -205,9 +208,15 @@ p_unknown:
     {ld("w5", L.S_DIAG_START)}
     bl #{L.E_PUT:#x}
 """
+    if L.UNIV:
+        import universal
+        rates = universal.selection(mov64)
+        snapshot += universal.snapshot()
+        report += universal.status()
+        table = table65 = ""
     # The dedicated S35 packs select complete pages instead of editing JSON.
     apply_pages = copy_parts = data65 = ""
-    if not L.S35:
+    if not (L.S35 or L.UNIV):
         parts65 = L.pages_65()
         data65 = "\n".join("t_part%d:\n    %s" % (i, _bytes(d)) for i, (_o, d) in enumerate(parts65))
 
@@ -241,12 +250,18 @@ v_p_two:
     b.ne v_p_two
     ret
 """
-    return f"""
-    b video
-    b choose_page
-    b status
-    b one_file
-
+    copy_header = "" if L.UNIV else f"""    add x10, x21, #{g.C_HEADER:#x}
+    add x11, x21, #{g.C_QUEUE:#x}
+p_header:
+    ldp x12, x13, [x9], #16
+    stp x12, x13, [x10], #16
+    cmp x10, x11
+    b.lo p_header
+"""
+    copy_lengths = "" if L.UNIV else f"""    ldr x12, [x9]
+    str x12, [x21, #{g.C_HDR_LEN:#x}]
+"""
+    video_code = f"""
     // ==== MODE=4KOG60, 6K65.  Uses x0-x11, x15 ====
 video:
     mov x15, x30{guards}
@@ -359,7 +374,20 @@ x_line:
     adr x1, t_timing
     bl #{L.E_PUT:#x}
 x_out:
-{report}    ldp x29, x30, [sp], #0x10
+"""
+    if L.UNIV:
+        video_code = """
+video:
+    ret
+status:
+    stp x29, x30, [sp, #-0x10]!
+"""
+    return f"""
+    b video
+    b choose_page
+    b status
+    b one_file
+{video_code}{report}    ldp x29, x30, [sp], #0x10
     ret
 
     // ==== in the writer: x19 control page, x20 clip, w21 samples before frame 1.  Uses x4, x9 ====
@@ -429,23 +457,14 @@ choose_page:
     {mov64('x9', L.VARIANTS)}
     mov w12, #{L.VARIANT_SIZE:#x}
     umaddl x9, w8, w12, x9
-    add x10, x21, #{g.C_HEADER:#x}
-    add x11, x21, #{g.C_QUEUE:#x}
-p_header:
-    ldp x12, x13, [x9], #16
-    stp x12, x13, [x10], #16
-    cmp x10, x11
-    b.lo p_header
-    add x10, x21, #{g.JSON_PAGE - g.CTRL_ADDR:#x}
+{copy_header}    add x10, x21, #{g.JSON_PAGE - g.CTRL_ADDR:#x}
     add x11, x10, #{g.JSON_PAGE_SIZE:#x}
 p_json:
     ldp x12, x13, [x9], #16
     stp x12, x13, [x10], #16
     cmp x10, x11
     b.lo p_json
-    ldr x12, [x9]
-    str x12, [x21, #{g.C_HDR_LEN:#x}]
-    dmb ish
+{copy_lengths}    dmb ish
 p_ret:
     ldp x29, x30, [sp], #0x10
     ret

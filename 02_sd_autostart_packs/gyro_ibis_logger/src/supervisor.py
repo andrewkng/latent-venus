@@ -25,7 +25,7 @@ STATES = ("logger ready",
 
 LINES = {
     "head": "S9GYRO %s for DC-S9 FW 0210\r\n" % L.VERSION,
-    "mode": f"mode %u (0 CHECK, 7 {L.S35} experimental)\r\n" if L.S35 else "mode %u (0 CHECK, 1 GCSV, 2 6K30, 3 4K24, 4 AUTO, 5 4KOG60, 6 6KOG, 7 6K65)\r\n",
+    "mode": "mode %u (0 CHECK, 8 UNIV experimental)\r\n" if L.UNIV else f"mode %u (0 CHECK, 7 {L.S35} experimental)\r\n" if L.S35 else "mode %u (0 CHECK, 1 GCSV, 2 6K30, 3 4K24, 4 AUTO, 5 4KOG60, 6 6KOG, 7 6K65)\r\n",
     "badcfg": "S9GYRO.CFG missing or not understood, using CHECK\r\n",
     "state": "state: ",
     "time": "seconds since start, about %u; recordings seen %u\r\n",
@@ -39,8 +39,8 @@ LINES = {
     "stop": "RESULT: STOP, do not log, send S9GYRO.TXT and .BIN\r\n",
     "more": "RESULT: not finished, go on and record\r\n",
     "clips": "clips written %u, waiting %u, not logged %u, lost %u\r\n",
-    "last": "last clip: folder %u file %u, start measured %u\r\n",
-    "rate": "last clip: frame rate x1000 %u, JSONL written %u\r\n",
+    "last": "last written: folder %u file %u\r\n" if L.UNIV else "last clip: folder %u file %u, start measured %u\r\n",
+    "rate": "latest decision: fps x1000 %u, JSONL selected %u\r\n" if L.UNIV else "last clip: frame rate x1000 %u, JSONL written %u\r\n",
     "errors": "status writes failed %u, last logger file error %d\r\n",
 }
 
@@ -63,6 +63,9 @@ def source() -> str:
 
     (_, sched, _, _), (_, live, live_o, live_a), (_, frame, frame_o, frame_a) = L.SITES
     capture_driver = ""
+    if L.UNIV:
+        import universal
+        capture_driver = universal.capture(mov64)
     if L.S35 == "B465":
         capture_driver = f"""
     {mov64("x11", L.ACTIVE_DRIVER)}

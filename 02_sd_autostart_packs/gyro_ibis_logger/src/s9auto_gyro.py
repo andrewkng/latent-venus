@@ -47,6 +47,8 @@ def _bytes(data: bytes) -> str:
 
 def source() -> str:
     s35_guard = f"cmp w12, #{L.M_6K65}\n    b.ne cfg_done" if L.S35 else ""
+    if L.UNIV:
+        s35_guard = f"cmp w12, #{L.M_UNIV}\n    b.ne cfg_done"
     names = "\n".join("    .word %#x" % _tag(n) for n, _v in sorted(L.MODES.items(), key=lambda m: m[1]))
     sites = "\n".join("    .quad %#x, %#x, %#x" % s[1:] for s in L.SITES)
     anchors = "\n".join("    .quad %#x, %#x" % a for a in L.FW_ANCHORS)

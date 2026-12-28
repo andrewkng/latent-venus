@@ -89,6 +89,8 @@ VIDEO_SPECS = {M_4KOG60: "video_4kog60.json", M_6K65: "video_6k65.json"}
 FULL_HEIGHT_65 = (4768, 3968)  # MODE=6K65: frame and sensor crop, 1:1
 
 
+UNIV = False
+M_UNIV = 8
 S35 = None
 DIAGNOSTIC = False
 # Reserved gap before CLIP_TAB. Snapshot of the last logger decision.
@@ -216,7 +218,7 @@ def logger_image() -> bytes:
     for site, word in ((W_GCSV, W_GCSV_WORD), (W_JSONL, W_JSONL_WORD)):
         if struct.unpack_from("<I", code, site - g.CODE_ADDR)[0] != word:
             raise RuntimeError("the logger's writer is not the expected one at 0x%X" % site)
-    if S35 and struct.unpack_from("<II", code, W_RELEASE-g.CODE_ADDR) != (0xB9400A80, 0xB9400E81):
+    if (UNIV or S35) and struct.unpack_from("<II", code, W_RELEASE-g.CODE_ADDR) != (0xB9400A80, 0xB9400E81):
         raise RuntimeError("unexpected writer release code")
     struct.pack_into("<I", code, W_GCSV - g.CODE_ADDR, g.branch_word(W_GCSV, X_ONE_FILE))
     return bytes(code)
@@ -263,6 +265,8 @@ def variant_page(variant: int) -> bytes:
         p[g.J_FMT_PATH - g.J:g.J_NUM - g.J] = name.ljust(g.J_NUM - g.J_FMT_PATH, b"\0")
         struct.pack_into("<II", p, g.J_LATE - g.J, 0x7FFFFFFF, len(note))
         page = bytes(p)
+    if UNIV:
+        return page
     out = ctrl[g.C_HEADER:g.C_QUEUE] + page + ctrl[g.C_HDR_LEN:g.C_HDR_LEN + 8]
     return out.ljust(VARIANT_SIZE, b"\0")
 
@@ -294,7 +298,8 @@ def control_image() -> bytes:
     ctrl = g.build_ctrl(ibis_layout())
     p[:len(ctrl)] = ctrl
     off = g.JSON_PAGE - g.CTRL_ADDR
-    p[off:off + g.JSON_PAGE_SIZE] = variant_page(0)[0x400:0x400 + g.JSON_PAGE_SIZE]
+    start = 0 if UNIV else 0x400
+    p[off:off + g.JSON_PAGE_SIZE] = variant_page(0)[start:start + g.JSON_PAGE_SIZE]
     return bytes(p)
 
 
@@ -315,6 +320,8 @@ def segments(supervisor: bytes, extension: bytes) -> list[tuple[str, int, bytes,
             ("modes", VARIANTS, b"".join(variant_page(v) for v in range(VARIANT_COUNT)), F_LOGGER),
             ("extension", EXT_CODE, extension, F_LOGGER),
             ("tiles", TILES_65, TILES_65_DATA, F_LOGGER)]
+    if UNIV:
+        return [s for s in segments if s[0] != "tiles"]
     if S35 == "B465":
         segments.append(("full_tiles", FULL_TILES, struct.pack("<2H",2,75).ljust(64,b"\0"), F_LOGGER))
     return segments
@@ -332,6 +339,8 @@ def build_dat(supervisor: bytes, extension: bytes) -> bytes:
 
 
 def default_config() -> bytes:
+    if UNIV:
+        return b"MODE=UNIV\r\nExperimental stock MOV FULL / APS-C. No E-Stabilization or S&Q.\r\n"
     if S35 in ALL_RATES:
         menu = "3.3K 4:3 APS-C or 6K 3:2 FULL" if S35 == "B465" else "3.3K 4:3 APS-C"
         return f"MODE={S35}\r\n12-bit sensor. MOV {menu} HEVC. JSONL only. Cold boot.\r\n".encode()
