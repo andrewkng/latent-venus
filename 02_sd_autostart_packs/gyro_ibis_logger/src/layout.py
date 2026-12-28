@@ -340,7 +340,7 @@ def build_dat(supervisor: bytes, extension: bytes) -> bytes:
 
 def default_config() -> bytes:
     if UNIV:
-        return b"MODE=UNIV\r\nExperimental stock MOV FULL / APS-C. No E-Stabilization or S&Q.\r\n"
+        return b"MODE=UNIV\r\nExperimental stock MOV / MP4 / Lite. FULL / APS-C / Pixel. No E-Stabilization or S&Q.\r\n"
     if S35 in ALL_RATES:
         menu = "3.3K 4:3 APS-C or 6K 3:2 FULL" if S35 == "B465" else "3.3K 4:3 APS-C"
         return f"MODE={S35}\r\n12-bit sensor. MOV {menu} HEVC. JSONL only. Cold boot.\r\n".encode()

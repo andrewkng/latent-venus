@@ -1,4 +1,4 @@
-"""UNIV: stock MOV selection, FW 0210. No video mode writes."""
+"""UNIV: stock recording selection, FW 0210. No video mode writes."""
 
 import layout as L
 
@@ -59,7 +59,31 @@ FORMATS = {
         ),
     ),
 }
+MP4, LITE = 5, 11
+# Container, raster, rate -> quality IDs sharing the same geometry and timing.
+EXTRA = {
+    (MP4, "UHD", "23.98"): (0x188, 0x1F),
+    (MP4, "UHD", "29.97"): (0x186, 0x1C),
+    (MP4, "UHD", "25"): (0x187, 0x1D),
+    (MP4, "UHD", "59.94"): (0x184,),
+    (MP4, "UHD", "50"): (0x185,),
+    (MP4, "FHD", "23.98"): (0x26,),
+    (MP4, "FHD", "24"): (0x25,),
+    (MP4, "FHD", "29.97"): (0x23,),
+    (MP4, "FHD", "25"): (0x24,),
+    (MP4, "FHD", "59.94"): (0x21,),
+    (MP4, "FHD", "50"): (0x22,),
+    (LITE, "3.8K", "29.97"): (0x232,),
+    (LITE, "3.8K", "25"): (0x233,),
+    (LITE, "UHD", "59.94"): (0x23D,),
+    (LITE, "UHD", "50"): (0x23E,),
+    (LITE, "FHD", "119.88"): (0x23F,),
+    (LITE, "FHD", "100"): (0x240,),
+    (LITE, "FHD", "59.94"): (0x241,),
+    (LITE, "FHD", "50"): (0x242,),
+}
 FULL_CROPS = {
+    "3.8K": ((5952, 3968), 25.0),
     "UHD": ((5952, 3348), 20.3),
     "6K OG": ((5952, 3968), 25.0),
     "6K 17:9": ((5952, 3136), 19.758),
@@ -67,7 +91,13 @@ FULL_CROPS = {
     "C4K": ((5952, 3136), 19.758),
     "FHD": ((5952, 3348), 20.3),
 }
-APSC_CROPS = {"UHD": (3984, 2240), "C4K": (4128, 2176), "3.3K": (3536, 2656), "FHD": (3984, 2240)}
+APSC_CROPS = {
+    "3.8K": (3984, 2656),
+    "UHD": (3984, 2240),
+    "C4K": (4128, 2176),
+    "3.3K": (3536, 2656),
+    "FHD": (3984, 2240),
+}
 # Driver, effective timing row -> HMAX. The first clock value is used for
 # multi-clock HFR paths. These are nominal estimates pending camera calibration.
 CLOCKS = {
@@ -91,32 +121,39 @@ PAGES = {}
 
 
 def profiles():
-    for apsc in (False, True):
-        for name, (frame, groups) in FORMATS.items():
-            for rate, ids in zip(RATES, groups):
-                if apsc:
-                    if name not in APSC_CROPS:
+    areas = ("FULL", "APS-C", "Pixel/Pixel")
+    # Append Lite-only geometry after the MOV pages to keep existing page IDs.
+    mov = {name: (frame, dict(zip(RATES, groups))) for name, (frame, groups) in FORMATS.items()}
+    lite = {"3.8K": ((3840, 2560), {rate: () for fmt, name, rate in EXTRA if name == "3.8K"})}
+    for formats in (mov, lite):
+        for area in areas:
+            for name, (frame, by_rate) in formats.items():
+                for rate, ids in by_rate.items():
+                    if area != "FULL":
+                        if name not in APSC_CROPS:
+                            continue
+                        if area == "Pixel/Pixel" and rate in HFR:
+                            continue
+                        crop = frame if area == "Pixel/Pixel" else APSC_CROPS[name]
+                        driver = 0x0D if name in ("3.3K", "3.8K") else (0x17 if rate in HFR else 0x0E)
+                    elif name in FULL_CROPS and rate in LOW:
+                        crop, ro = FULL_CROPS[name]
+                        yield area, name, ids, 1, (rate, frame, crop, ro)
                         continue
-                    crop = APSC_CROPS[name]
-                    driver = 0x0D if name == "3.3K" else (0x17 if rate in HFR else 0x0E)
-                elif name in FULL_CROPS and rate in LOW:
-                    crop, ro = FULL_CROPS[name]
-                    yield name, ids, 1, (rate, frame, crop, ro)
-                    continue
-                elif name == "FHD":
-                    crop = FULL_CROPS[name][0]
-                    driver = 0x11 if rate in HFR else 0x18
-                else:
-                    continue
-                timing = {"23.98": "47.95", "24": "48", "25": "50", "29.97": "59.94"}.get(rate, rate)
-                if driver == 0x0D and rate == "29.97":
-                    timing = rate
-                divisor = {0x11: 3, 0x17: 2, 0x18: 3}.get(driver, 1)
-                # Use physical rows for HFR, with the normalized full-frame
-                # crop kept in the 5952x3968 coordinates used by Gyroflow.
-                rows = 3368 if driver in (0x11, 0x18) else crop[1]
-                ro = round(rows * CLOCKS[driver][timing] / (96000 * divisor), 3)
-                yield name, ids, driver, (rate, frame, crop, ro)
+                    elif name == "FHD":
+                        crop = FULL_CROPS[name][0]
+                        driver = 0x11 if rate in HFR else 0x18
+                    else:
+                        continue
+                    timing = {"23.98": "47.95", "24": "48", "25": "50", "29.97": "59.94"}.get(rate, rate)
+                    if driver == 0x0D and rate == "29.97":
+                        timing = rate
+                    divisor = {0x11: 3, 0x17: 2, 0x18: 3}.get(driver, 1)
+                    # Use physical rows for HFR, with the normalized full-frame
+                    # crop kept in the 5952x3968 coordinates used by Gyroflow.
+                    rows = 3368 if driver in (0x11, 0x18) else crop[1]
+                    ro = round(rows * CLOCKS[driver][timing] / (96000 * divisor), 3)
+                    yield area, name, ids, driver, (rate, frame, crop, ro)
 
 
 def configure():
@@ -128,19 +165,20 @@ def configure():
     L.MODES["UNIV"] = L.M_UNIV
     L.g.FRAME_RATES.update({"100": (100, 1), "119.88": (120000, 1001)})
     L.VIDEO.clear()
-    for _, ids, driver, video in profiles():
+    for area, name, ids, driver, video in profiles():
         page = len(L.VIDEO) + 1
         L.VIDEO[page] = video
-        for qid in ids:
-            key = (qid, driver)
-            if key in PAGES:
-                raise ValueError(f"duplicate quality and driver {key}")
-            PAGES[key] = page
+        for fmt in (MOV, MP4, LITE):
+            for qid in ids if fmt == MOV else EXTRA.get((fmt, name, video[0]), ()):
+                key = (fmt, qid, driver, area == "Pixel/Pixel")
+                if key in PAGES:
+                    raise ValueError(f"duplicate profile key {key}")
+                PAGES[key] = page
     # JSONL-only packs never use the per-profile 1 KiB GCSV header.
     L.VARIANT_SIZE = L.g.JSON_PAGE_SIZE
     L.VARIANT_COUNT = len(L.VIDEO) + 1
     L.VARIANTS = L.EXT_CODE - L.VARIANT_COUNT * L.VARIANT_SIZE
-    L.IBIS_SECONDS = 120
+    L.IBIS_SECONDS = 105
     if L.ibis_layout()["end"] > L.VARIANTS or L.g.QUEUE * 32 > L.SUMS - L.CLIP_TAB:
         raise ValueError("logger buffers overlap UNIV pages")
 
@@ -164,21 +202,27 @@ def capture(mov64):
 
 
 def selection(mov64):
+    # Pack format:quality into 4:12 bits and pixel:driver into 1:7 bits.
     # Never infer geometry from cadence alone. Validate the QID-selected rate
     # against frame timestamps. Keep x10/x11 intact for the writer diagnostics.
     return f"""
-    ldrb w0, [x11, #{FORMAT_OFFSET}]
-    cmp w0, #{MOV}
-    b.ne p_have
+    ldrb w6, [x11, #{FORMAT_OFFSET}]
+    cmp w6, #15
+    b.hi p_have
     ldrb w4, [x11, #{AREA_OFFSET}]
-    cmp w4, #1
-    b.eq p_have
     cmp w4, #3
     b.hi p_have
     ldr w5, [x11, #{L.DRIVER_OFFSET}]
-    cmp w5, #255
+    cmp w5, #127
     b.hi p_have
     ldrh w0, [x11, #{QID_OFFSET}]
+    cmp w0, #4095
+    b.hi p_have
+    orr w0, w0, w6, lsl #12
+    cmp w4, #1
+    b.ne u_normal
+    orr w5, w5, #128
+u_normal:
     adr x2, u_profiles
     mov w3, #{len(PAGES)}
 u_find:
@@ -227,8 +271,8 @@ u_boundary:
     .balign 4
 u_profiles:
 """ + "".join(
-        f"    .short {qid}\n    .byte {driver}, {page}\n    .word {L.frame_ticks(page)}\n"
-        for (qid, driver), page in PAGES.items()
+        f"    .short {(fmt << 12) | qid}\n    .byte {driver | (pixel << 7)}, {page}\n    .word {L.frame_ticks(page)}\n"
+        for (fmt, qid, driver, pixel), page in PAGES.items()
     )
 
 

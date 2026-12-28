@@ -6,7 +6,7 @@
 
 ## UNIV experimental update
 
-The baseline below predates UNIV. The [expanded stock MOV build](../02_sd_autostart_packs/gyro_ibis_logger/experiments/universal/README.md) has offline coverage for 78 menu IDs, 114 ID/driver combinations and 63 capture profiles. It includes FULL and APS-C UHD, C4K and FHD, APS-C 3.3K, plus full-frame 6K and 5.9K. Only synchronized combined JSONL is written. Pixel/Pixel, S&Q, MP4, dynamic crops and modified video modes remain outside its scope. No UNIV mode has camera validation yet.
+The baseline below predates UNIV. The [expanded stock video build](../02_sd_autostart_packs/gyro_ibis_logger/experiments/universal/README.md) has offline coverage for 100 quality IDs (78 MOV, 14 MP4, 8 MP4 Lite), 236 format/ID/driver/area combinations and 100 capture profiles. It includes FULL and APS-C UHD, C4K and FHD, APS-C 3.3K, full-frame 6K and 5.9K, Lite 3840×2560 and Pixel/Pixel where mapped through 59.94p. Only synchronized combined JSONL is written. S&Q, dynamic crops and modified video modes remain outside its scope. No UNIV mode has camera validation yet.
 
 ## Stock MOV
 
@@ -34,11 +34,14 @@ Rates are actual progressive recording rates, rounded as in the menu. In 59.94 H
 
 ## Stock MP4, MP4 Lite and special recording
 
-All entries here are **Open** for combined JSONL. All MP4 entries use 4:2:0.
+These entries were **Open** before UNIV. See the experimental update above for offline coverage. All MP4 entries use 4:2:0.
 
 | Format | Raster | Rates | Codec | Mbps |
 |---|---|---|---|---|
 | MP4 Lite | 3840×2560 | 25, 29.97 | HEVC 10-bit | 50 |
+| MP4 Lite | 3840×2160 | 50, 59.94 | HEVC 10-bit | 50 |
+| MP4 Lite | 1920×1080 | 100, 119.88 | HEVC 10-bit | 24 |
+| MP4 Lite | 1920×1080 | 50, 59.94 | HEVC 10-bit | 16 |
 | MP4 UHD | 3840×2160 | 50, 59.94 | HEVC 10-bit | 100 |
 | MP4 UHD | 3840×2160 | 23.98, 25, 29.97 | HEVC 10-bit | 72 |
 | MP4 UHD | 3840×2160 | 23.98, 25, 29.97 | AVC 8-bit | 100 |

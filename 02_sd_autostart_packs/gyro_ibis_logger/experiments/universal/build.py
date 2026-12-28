@@ -1,4 +1,4 @@
-"""Build and emulate the expanded stock MOV-only UNIV package."""
+"""Build and emulate the expanded stock JSONL-only UNIV package."""
 
 import hashlib
 import struct
@@ -32,15 +32,20 @@ def verify(model):
     for mode in L.VIDEO_SPECS:
         assert cam.video(mode) == (len(L.video_words(mode)), 0)
     cases = [
-        (qid, driver, 6, 0 if driver in U.FULL_DRIVERS else 2, L.frame_ticks(page), page)
-        for (qid, driver), page in U.PAGES.items()
+        (qid, driver, fmt, 1 if pixel else 0 if driver in U.FULL_DRIVERS else 2, L.frame_ticks(page), page)
+        for (fmt, qid, driver, pixel), page in U.PAGES.items()
     ]
     cases.extend(
         [
-            (0xBB, 14, 6, 0, 1000000, U.PAGES[0xBB, 14]),  # automatic APS-C
-            (0xBB, 14, 6, 1, 1000000, 0),  # pixel/pixel
+            (0xBB, 14, 6, 0, 1000000, U.PAGES[6, 0xBB, 14, False]),  # automatic APS-C
+            (0xBB, 1, 6, 1, 1000000, 0),
+            (0xBB, 14, 6, 4, 1000000, 0),
+            (0xBB, 142, 6, 0, 1000000, 0),
+            (0x60BB, 14, 6, 0, 1000000, 0),
+            (0x232, 13, 5, 1, 800800, 0),
+            (0x23F, 23, 11, 1, 200200, 0),
             (0xBB, 1, 6, 2, 1000000, 0),  # inconsistent area
-            (0xBB, 1, 4, 0, 1000000, 0),  # MP4
+            (0xBB, 1, 5, 0, 1000000, 0),  # MP4
             (0xBB, 1, 6, 0, 800800, 0),
             (0xBB, 1, 6, 0, 1001000, 0),
             (0xBC, 1, 6, 0, 1000000, 0),
@@ -91,8 +96,16 @@ def main():
     U.configure()
     import camera_model as model
 
-    assert len(U.PAGES) == 114 and len(L.VIDEO) == 63
-    assert len({qid for qid, _ in U.PAGES}) == 78
+    assert len(U.PAGES) == 236 and len(L.VIDEO) == 100
+    assert len({qid for _, qid, _, _ in U.PAGES}) == 100
+    assert {(fmt, qid) for fmt, qid, _, _ in U.PAGES if fmt != U.MOV} == {
+        (fmt, qid) for (fmt, _, _), ids in U.EXTRA.items() for qid in ids
+    }
+    for (fmt, qid, driver, pixel), page in U.PAGES.items():
+        assert 0 <= fmt < 16 and 0 <= qid < 4096 and 0 <= driver < 128 and 0 < page < 256
+        if pixel:
+            _, frame, crop, _ = L.VIDEO[page]
+            assert frame == crop and page != U.PAGES[fmt, qid, driver, False]
     assert L.ibis_layout()["end"] <= L.VARIANTS
     assert L.VARIANTS + L.VARIANT_COUNT * L.VARIANT_SIZE == L.EXT_CODE
     assert all(len(L.variant_page(i)) == L.VARIANT_SIZE for i in range(L.VARIANT_COUNT))
@@ -105,25 +118,26 @@ def main():
         camera_tested=False,
         camera_tested_modes=[],
         modes={"CHECK": 0, "UNIV": 8},
-        format="MOV FULL / APS-C",
+        format="MOV / MP4 / MP4 Lite FULL / APS-C / Pixel",
         area_address=hex(U.AREA),
         quality_address=hex(U.QUALITY),
         driver_address=hex(L.ACTIVE_DRIVER),
-        scope="Stock real-time MOV only, no Pixel/Pixel or S&Q",
+        scope="Stock real-time only, no S&Q or dynamic crops",
         sensor_timing_measured=False,
         jsonl_only=True,
         profiles=[
             {
+                "format": fmt,
                 "qid": qid,
                 "driver": driver,
-                "area": "FULL" if driver in U.FULL_DRIVERS else "APS-C",
+                "area": "Pixel/Pixel" if pixel else "FULL" if driver in U.FULL_DRIVERS else "APS-C",
                 "page": page,
                 "rate": L.VIDEO[page][0],
                 "frame": L.VIDEO[page][1],
                 "crop": L.VIDEO[page][2],
                 "estimated_readout_ms": L.VIDEO[page][3],
             }
-            for (qid, driver), page in U.PAGES.items()
+            for (fmt, qid, driver, pixel), page in U.PAGES.items()
         ],
     )
     manifest["memory"]["capacity_seconds"].pop("gcsv_only")
