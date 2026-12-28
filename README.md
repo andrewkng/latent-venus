@@ -36,7 +36,8 @@ latent-venus/                                  [根目录：总项目]
 │   ├── README.md                              功能包索引与开发规范
 │   ├── gyro_ibis_logger/                      [陀螺仪 + IBIS 记录器 v1.7（6K30 / 6KOG / 6K65 已上机）]
 │   ├── prores_alli/                           [ProRes + All-Intra 双文件自启包]
-│   └── sd_playback_fix/                       [高速卡回放秒进 + V60 开机直进 UHS-II 单文件包，真机已验证]
+│   ├── sd_playback_fix/                       [高速卡回放秒进 + V60 开机直进 UHS-II 单文件包，真机已验证]
+│   └── arri_va_fix/                           [ARRI LogC3 实时 Log View Assist 叠加包，真机已验证（回放仍不生效）]
 ├── 03_osd_firmware_pack/                      [③ 通用 5 栏多语言 OSD 固件包（最新 v1.0.6，7 文件含外置字库，22 可见 / 23 载荷）]
 │   ├── README.md                              中英双语索引、SHA-256 清单与部署步骤
 │   ├── RELEASE_NOTES_1.0.6.md                 v1.0.6 发布说明（修复 0x0118/0x011B NTSC 起录 + 载体说明）
@@ -130,6 +131,7 @@ latent-venus/                                  [根目录：总项目]
 | `01_state8_base/` | State 8 Flash 持久化底座（8 步刷写、断点续传、完整卸载回 State 0） | 离线 270/270 + 62/62；已上机部署 |
 | `02_sd_autostart_packs/prores_alli/` | 独立双文件自启包（ProRes + 43 项 All-Intra） | 离线 11/11 彩排通过 |
 | `02_sd_autostart_packs/sd_playback_fix/` | 独立单文件自启包（`S9AUTO.BIN` `1,896 B`，修复高速卡回放黑屏卡顿；@JimiZhou · PR #2） | **2026-12-20 真机已验证** |
+| `02_sd_autostart_packs/arri_va_fix/` | `v1.0.6` 叠加包（`S9AUTO.BIN` `1,280 B`，两处带校验写入，让 ARRI LogC3 的实时 Log View Assist 生效；@andrewkng） | **2026-12-28 真机已验证实时监看；录制未受影响；回放仍不生效** |
 | `02_sd_autostart_packs/gyro_ibis_logger/` | 独立陀螺仪 + IBIS 记录包 v1.7（`1,384 B` + `33,280 B` + CFG；@yshui1 · PR #5） | `6K30` (1.3)、`6KOG` (1.5)、`6K65` (1.7) **已上机**；已并入 `v1.0.6` 共存（默认 `OFF`） |
 | `03_osd_firmware_pack/` | 通用 5 栏多语言 OSD（**`v1.0.6`**，**7 文件**含 `S9FONT.BIN`，22 可见 / 23 载荷，唤醒 `~84ms`，修复 `0x0118/0x011B` NTSC 起录，含 4 档 HFR、SDR104、17 点位 `1/16000s`、SD 日志） | **CN/EN 50/50 + `0x0118/0x011B` 实拍 PASS** |
 | `04_osd_developer_docs/` | 12 份开发者手册（2026-12-16 基线镜像） | 参考镜像 |
