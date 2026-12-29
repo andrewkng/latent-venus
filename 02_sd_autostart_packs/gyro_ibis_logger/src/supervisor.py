@@ -25,7 +25,7 @@ STATES = ("logger ready",
 
 LINES = {
     "head": "S9GYRO %s for DC-S9 FW 0210\r\n" % L.VERSION,
-    "mode": "mode %u (0 CHECK, 1 GCSV, 2 6K30, 3 4K24, 4 AUTO, 5 4KOG60, 6 6KOG, 7 6K65)\r\n",
+    "mode": "mode %u (0 CHECK, 8 UNIV experimental)\r\n" if L.UNIV else f"mode %u (0 CHECK, 7 {L.S35} experimental)\r\n" if L.S35 else "mode %u (0 CHECK, 1 GCSV, 2 6K30, 3 4K24, 4 AUTO, 5 4KOG60, 6 6KOG, 7 6K65)\r\n",
     "badcfg": "S9GYRO.CFG missing or not understood, using CHECK\r\n",
     "state": "state: ",
     "time": "seconds since start, about %u; recordings seen %u\r\n",
@@ -39,8 +39,8 @@ LINES = {
     "stop": "RESULT: STOP, do not log, send S9GYRO.TXT and .BIN\r\n",
     "more": "RESULT: not finished, go on and record\r\n",
     "clips": "clips written %u, waiting %u, not logged %u, lost %u\r\n",
-    "last": "last clip: folder %u file %u, start measured %u\r\n",
-    "rate": "last clip: frame rate x1000 %u, JSONL written %u\r\n",
+    "last": "last written: folder %u file %u\r\n" if L.UNIV else "last clip: folder %u file %u, start measured %u\r\n",
+    "rate": "latest decision: fps x1000 %u, JSONL selected %u\r\n" if L.UNIV else "last clip: frame rate x1000 %u, JSONL written %u\r\n",
     "errors": "status writes failed %u, last logger file error %d\r\n",
 }
 
@@ -62,6 +62,27 @@ def source() -> str:
         return "str %s, [x19, #%#x]" % (reg, off)
 
     (_, sched, _, _), (_, live, live_o, live_a), (_, frame, frame_o, frame_a) = L.SITES
+    rect_hook = ""
+    capture_driver = ""
+    if L.UNIV:
+        import universal
+        capture_driver = universal.capture(mov64)
+        rect_hook = universal.rect_hook(mov64)
+    if L.S35 == "B465":
+        capture_driver = f"""
+    {mov64("x11", L.ACTIVE_DRIVER)}
+    ldr w11, [x11]
+    str w11, [x12, #{L.DRIVER_OFFSET}]
+"""
+    late_video = ""
+    if L.S35:
+        # Only when P09 was unavailable at boot. Both hooks checked, idle, ready.
+        late_video = f"""
+    {ld('w9', L.S_VID)}
+    cbnz w9, h_video_done
+    bl #{L.X_VIDEO:#x}
+h_video_done:
+"""
     return f"""
     b init
     b tick
@@ -97,6 +118,7 @@ i_zero:
     cmp w9, #{L.M_4KOG60}
     ccmp w9, #{L.M_6K65}, #4, ne       // the two modes that install a video mode
     b.ne i_stock
+    {"cbz w0, i_done" if L.S35 else ""}
     bl #{L.X_VIDEO:#x}
     b i_done
 i_stock:
@@ -415,6 +437,7 @@ h_look:
     cmp x12, x14
     b.ne h_changed
     cbnz w20, h_ret                    // not in the middle of a recording
+    {late_video}
     {mov64('x0', frame)}
     {mov64('x1', frame_a)}
     bl patch
@@ -452,15 +475,16 @@ frame_stub:
     ldr x11, [x11, #{g.D_FRAME:#x}]
     cbnz x11, v_next
     stp x13, x13, [x12]                // the logger has not accepted a first frame yet: (re)start here
-    mov w11, #1
+{capture_driver}    mov w11, #1
     str w11, [x12, #16]
-    b v_out
+    b {"v_rect" if L.UNIV else "v_out"}
 v_next:
     str x13, [x12, #8]
     ldr w11, [x12, #16]
     add w11, w11, #1
     str w11, [x12, #16]
-v_out:
+v_rect:
+{rect_hook}v_out:
     b #{g.frame_entry_addr(g.LOGGER_CODE):#x}
 
     // ==== worker job.  x19 state, x20 end of the text, x21 control page ====
