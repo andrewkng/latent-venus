@@ -73,6 +73,7 @@
 | `01_state8_base/` | Persistent State 8 flash base (8-step install, full rollback to State 0) | Offline 270/270 + 62/62; deployed on body |
 | `02_sd_autostart_packs/prores_alli/` | Two-file SD autostart pack (ProRes & 43 All-Intra modes) | Offline 11/11 rehearsal |
 | `02_sd_autostart_packs/sd_playback_fix/` | Single-file SD autostart pack fixing V60/UHS-II playback stalls (`@JimiZhou`, PR #2) | **Real-device verified 2026-12-20** |
+| `02_sd_autostart_packs/arri_va_fix/` | `v1.0.6` overlay (`S9AUTO.BIN` 1,280 B, two guarded writes) enabling **live** Log View Assist for ARRI LogC3 (`@andrewkng`) | **Real-device verified 2026-12-28 (live monitoring; recording unaffected; playback still not applied)** |
 | `02_sd_autostart_packs/gyro_ibis_logger/` | Standalone gyro + IBIS logger v1.7 (`@yshui1`, PR #5, MIT) | Camera-tested; co-packaged default `OFF` |
 | `03_osd_firmware_pack/` | Universal 5-tab multi-language OSD (**`v1.0.9`**, **7 files** incl. `S9FONT.BIN`, 22 visible / 23 PKG, T43 LV fix, Layer0 wake guard, `S9LOG_PREV.BIN` black box, toggleable `HEX BADGE`, 4 HFR, SDR104, 17-site `1/16000s`) | **Offline suites PASS / `0x0118/0x011B` real-camera PASS / v1.0.9 real-camera PENDING** |
 | `04_osd_developer_docs/` | 12 mirrored upstream manuals (2026-12-16 baseline) | Reference mirror |

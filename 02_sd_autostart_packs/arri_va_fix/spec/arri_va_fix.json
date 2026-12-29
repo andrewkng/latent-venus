@@ -1,0 +1,81 @@
+{
+  "pack": "arri_va_fix",
+  "name": "ARRI LogC3 Log View Assist (live monitoring)",
+  "target_firmware": "DC-S9 MC8259 FW 0210",
+  "pack_kind": "overlay",
+  "overlay_note": "This pack is NOT standalone. It replaces S9AUTO.BIN inside the v1.0.6 OSD firmware pack; the other six files (S9CORE.BIN, S9MOD.PKG, S9MOD.CFG, S9GYRO.DAT, S9GYRO.CFG, S9FONT.BIN) must still come from S9_0210_1.0.6_EN.zip or S9_0210_1.0.6_CN.zip. ARRI LogC3 recording itself is provided by the State 8 base plus that pack (Photo Style id 0x25); this overlay only unblocks Log View Assist for it.",
+  "base": {
+    "archives": [
+      "03_osd_firmware_pack/S9_0210_1.0.6_EN.zip",
+      "03_osd_firmware_pack/S9_0210_1.0.6_CN.zip"
+    ],
+    "member": "S9AUTO.BIN",
+    "size": 1148,
+    "body_size": 1132,
+    "sha256": "068fcbf9a0cb7a88432dd85a84e4b335dfb81cfaad7e17f681306fb9487c1536",
+    "note": "S9AUTO.BIN is byte-identical in the EN and CN v1.0.6 archives; either may be used as the build base."
+  },
+  "mechanism": "Appends a guarded-write block to the end of the v1.0.6 S9AUTO.BIN body and retargets the single branch at body offset 0x354 (b #0x400) into it; the block rejoins the original flow with b #0x400. Every write first reads the target word and compares it against the expected stock encoding, skipping the write entirely on mismatch, so a firmware that does not match no-ops instead of being corrupted. Each applied write is followed by dc cvac / dsb sy / ic ivau / dsb sy / isb.",
+  "injection": {
+    "hook_body_offset": "0x354",
+    "hook_stock_insn": "b #0x400",
+    "rejoin_body_offset": "0x400",
+    "append_body_offset": "0x46C",
+    "relocation": "none - the original body is byte-identical except the 4-byte hook branch",
+    "block_size": 132,
+    "rationale": "An earlier insert-at-offset-4 + full-relocation technique clobbered the loader's own x0/x1 boot parameters and regressed the camera. Append + single retargeted branch leaves all 269 original instructions in place and was validated on the body three times without a single technique-caused fault."
+  },
+  "photo_style_ids": {
+    "0x0A": "V-Log (pair 1)",
+    "0x0B": "V-Log (pair 2)",
+    "0x23": "special-cased alongside V-Log inside PRED_A",
+    "0x25": "ARRI LogC3",
+    "0x30": "Mono HLG"
+  },
+  "gate_functions": {
+    "0x11C8D8EC0": "isVLogPair - sub w0,#0xa; cmp w0,#2; cset w0,lo; ret  => true only for 0x0A / 0x0B (103 call sites)",
+    "0x11C8D8EE0": "isLogOrARRI - true for 0x0A, 0x0B, 0x25, 0x30 (5 call sites)",
+    "0x11C8D8F50": "is_ARRI - cmp w0,#0x25; cset w0,eq; ret"
+  },
+  "patches": [
+    {
+      "id": "pred_a_arri_early_return",
+      "va": "0x11C56AC84",
+      "stock_u32": "0x540001C1",
+      "patch_u32": "0xD503201F",
+      "insn": "b.ne #0x11C56ACBC -> nop",
+      "function": "PRED_A @ 0x11C56AC60",
+      "desc": "PRED_A is the View Assist applicability predicate that gates setting byte state[0x285]. Its third instruction pair calls is_ARRI and returns 0 for ARRI LogC3 before any other logic runs. Its callers treat TRUE as honour-the-user's-setting and FALSE as force-the-default (0x11C56C0DC: csel w21, w21, w22, ne then strb w21,[x19,#0x285]; 0x11C56F978: tst then b.eq to skip), so returning 0 silently overrode the stored Log View Assist toggle back off every time. With the b.ne NOPed, ARRI falls through; it is neither 0x0A nor 0x23, so cbz w0 routes it to 0x11C56ACC8 (mov w0,#1) and it returns TRUE like any ordinary photo style. The 0x23 special case is preserved untouched.",
+      "callers": [
+        "0x11C56C0DC",
+        "0x11C56F978"
+      ],
+      "effect": "The LUT View Assist toggle holds for ARRI LogC3 instead of reverting."
+    },
+    {
+      "id": "isvlogpair_to_islogorarri",
+      "va": "0x11C8D8EC0",
+      "stock_u32": "0x51002800",
+      "patch_u32": "0x14000008",
+      "insn": "sub w0, w0, #0xa -> b #0x11C8D8EE0",
+      "function": "isVLogPair @ 0x11C8D8EC0",
+      "desc": "isVLogPair is a four-instruction leaf returning true only for 0x0A / 0x0B. isLogOrARRI @ 0x11C8D8EE0 already returns true for 0x0A, 0x0B, 0x25 and 0x30. Overwriting the first instruction of the former with a tail jump to the latter routes ARRI LogC3 down the V-Log path at all 103 isVLogPair call sites at once, which is what actually engages the View Assist LUT engine for it. PRED_A alone only made the toggle hold - the preview stayed flat until this second write was added.",
+      "effect": "Live View Assist is applied to ARRI LogC3.",
+      "side_effect": "Mono HLG (0x30) is also treated as V-Log at those 103 sites. Narrowing this would mean retargeting only the individual display-path bl isVLogPair sites instead of the function itself."
+    }
+  ],
+  "verification": {
+    "real_camera_date": "2026-12-28",
+    "real_camera_body": "LUMIX DC-S9 FW 0210, State 8 base + OSD v1.0.6 (EN)",
+    "live_monitoring": "Photo Style = ARRI LogC3 with a LUT selected under Log View Assist and LUT View Assist (Monitor) ON: the preview is corrected. With neither write the toggle reverts; with only 0x11C56AC84 the toggle holds but the preview stays flat.",
+    "recording_unaffected": "Clips recorded either side of the deploy were compared with ffprobe and are identical: P1020730 (pre-patch) and P1020736 / P1020738 (post-patch) all report bt2020nc / arib-std-b67 / bt2020. ARRI MOV clips still carry <CaptureGamma>ARRI LogC3</CaptureGamma>. No LUT is baked into the recording - View Assist stays monitor-only.",
+    "photo_style_list": "ARRI LogC3 remains present in the Photo Style list with this build. Earlier menu-visibility experiments triggered a firmware path at 0x11C570640 that overwrites the active Photo Style id when both LUT slots are empty; neither of these two writes touches it.",
+    "test_procedure_note": "A RAM-resident patch survives a normal power-off. A battery pull of roughly 10 seconds is required between builds, otherwise the previous build is still live and the baseline is contaminated.",
+    "builtin_lut_out_of_scope": "Selecting the camera's built-in ARRI 709 profile does not hold - it reverts to Vlog_709. This is PRE-EXISTING stock behaviour: it was observed on clean unpatched firmware and again on the two-write build (card MD5 3f6d7133, after a battery pull). These two writes neither cause nor fix it; built-in LUT profile selection is out of scope for this patch. Live View Assist works on ARRI LogC3 with whichever LUT does hold - Vlog_709 or a user-loaded LUT."
+  },
+  "known_limitations": [
+    "Playback-mode View Assist is still NOT applied to ARRI clips, although it is for V-Log clips. The cause has been identified and is in the clip rather than in the firmware: playback decides from the Photo Style tag recorded in each clip's MakerNote, tag 0x89 - V-Log 0x11 gets the LUT, ARRI 0x17 does not. That is why no firmware-side playback gate was locatable over CDC. Evidence: a clip with ONLY that tag changed (P1020745) applies the LUT in playback, while a clip carrying all the candidate edits (P1020743) does not - so the tag alone is determinative and at least one of the other edits independently breaks playback. Identified, not fully characterised. Editing recorded clips is NOT a recommended workaround: it rewrites footage and leaves the file self-contradictory, since the MOV CaptureGamma field would still read ARRI LogC3 while the MakerNote claimed V-Log.",
+    "Tested only on FW 0210. The expected-value guards mean the writes no-op on any firmware whose words differ, but no other firmware has been tried.",
+    "Mono HLG (0x30) is also routed down the V-Log path by the second write."
+  ]
+}
