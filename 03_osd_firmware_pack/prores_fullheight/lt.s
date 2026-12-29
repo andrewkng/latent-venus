@@ -58,8 +58,39 @@ ring:
     mov w0,#0x8000000
 3:  ldp x9,x30,[sp],#16
     b encoder+(0x11f0ed828 - {base})
+
+// P09 MOV playback demuxer: treat ProRes 422 LT ('apcs') identically to 'apcn'.
+pb_stsd1:
+    cbz w0, pb1_ok
+    ldr w0, [x25]
+    ldr w1, =0x73637061
+    cmp w0, w1
+    b.eq pb1_ok
+    b encoder+(0x11f03f838 - {base})
+pb1_ok:
+    b encoder+(0x11f03f5a0 - {base})
+
+pb_qual:
+    cbz w0, pb2_ok
+    ldr w0, [x19]
+    ldr w2, =0x73637061
+    cmp w0, w2
+    b.eq pb2_ok
+    b encoder+(0x11f04197c - {base})
+pb2_ok:
+    b encoder+(0x11f041970 - {base})
+
+pb_stsd2:
+    cbz w0, pb3_ok
+    ldr w0, [x20]
+    ldr w1, =0x73637061
+    cmp w0, w1
+    b.eq pb3_ok
+    b encoder+(0x11f053894 - {base})
+pb3_ok:
+    b encoder+(0x11f053860 - {base})
 .ltorg
-.word metadata-encoder,ring-encoder
+.word metadata-encoder,ring-encoder,pb_stsd1-encoder,pb_qual-encoder,pb_stsd2-encoder
 
 .section .text.format
 // Only Panasonic menu 1036 receives this table. Copy native availability
@@ -368,11 +399,11 @@ suffix:
     mov w9,#0x4357
     ccmp w25,w9,#0,lo
     b.ne native_suffix
-    mov w9,#14
+    mov w9,#20
     adr x5,labels
     umaddl x24,w8,w9,x5
     mov x0,x24
-    mov w1,w19
+    mov w1,#9
     bl hud + (0x11E8050E0 - {base})
     cbz w0,advance
     add w20,w0,#16
@@ -383,7 +414,7 @@ suffix:
     add w0,w0,#4
     sub w1,w1,#32
     mov w2,#0x48d2
-    mov w3,w19
+    mov w3,#9
     mov w4,#0xec
     mov w6,w21
     bl hud + (0x11E805B50 - {base})

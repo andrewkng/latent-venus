@@ -12,6 +12,9 @@ import tempfile
 import zipfile
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import display_ui
+import native_badges
 sys.path.insert(0, str(HERE.parents[1] / '01_state8_base'))
 from kit.s9mod.card import fnv1a32
 
@@ -450,26 +453,35 @@ def layout(quality, formats):
     for site in (0x11ca7f568, 0x11ca883e4, 0x11ca89428, 0x11ca9730c):
         redirect(site, 0x11cc5fb10, scaled)
     redirect(0x11e7962a8, 0x11e783870, guide)
-    # Use the Rec Quality names in both compact and expanded live view.
-    labels = b''.join(('LT ' + BADGES[p.qid]).encode('utf-16le').ljust(14, b'\0')
+    # Use condensed HUD labels matching stock 'ProRes C4K 422' order & style.
+    labels = b''.join((BADGES[p.qid] + ' 422LT').encode('utf-16le').ljust(20, b'\0')
                       for p in OG_PROFILES)
     hud, draw, suffix = append_module('live', 2, labels=','.join(map(str, labels)))
     hook(0x11E8ACB1C, 0x363001E0, hud)
     hook(0x11E8ACE84, 0x34FFFD74, draw)
     hook(0x11E8ACF10, 0x35000978, suffix)
-    headers, art = badges(base + len(image))
-    image.extend(art)
+    headers, rows40_va, rows20_va, rows6_va, badge_blob = native_badges.build_badge_arena()
     ui = base + len(image)
-    image.extend(display(ui, headers))
-    hook(OG_LABEL_LIST, 0x97ffef8b, ui, True)
-    hook(OG_LABEL_DETAIL, 0xb940abe1, ui + 0xd8)
+    _ui_code, _ui_syms = display_ui.build_display(assemble, ui, headers, rows40_va, rows20_va, rows6_va)
+    image.extend(_ui_code)
+    hook(OG_LABEL_LIST, 0x97ffef8b, ui + _ui_syms['list_hook'], True)
+    hook(OG_LABEL_DETAIL, 0xb940abe1, ui + _ui_syms['detail_hook'])
+    hook(0x11E7D3680, 0x12003c00, ui + _ui_syms['subtable_hook'])
+    hook(0x11E7EB130, 0xa9be53f3, ui + _ui_syms['icon_id_hook'])
+    hook(0x11E7EB480, 0xa9bf7bf3, ui + _ui_syms['res_hdr_hook'])
+    hook(0x11E870B80, 0x12003c04, ui + _ui_syms['qmenu_icon_hook'])
+    hook(0x11E8787A0, 0x12003c05, ui + _ui_syms['master_col_hook'])
+    hook(0x11E7D8B00, 0x12003c00, ui + _ui_syms['rows6_hook'])
     redirect(0x11c9e75d4, 0x11c8c5650, refresh)
-    # Reuse the classifier geometry table for both LT decisions.
+    # Reuse the classifier geometry table for both LT decisions, plus P09 apcs playback passthrough.
     image.extend(bytes(-len(image) % 8))
-    lt, metadata, ring = append_module('lt', 2, geometry=GEOMETRY - len(image))
+    lt, metadata, ring, pb_stsd1, pb_qual, pb_stsd2 = append_module('lt', 5, geometry=GEOMETRY - len(image))
     hook(0x11ee86370, 0x34000e20, lt)
     hook(0x11f03d878, 0xaa1503e0, metadata)
     hook(0x11f0ed824, 0x52a1fc00, ring)
+    hook(0x11f03f59c, 0x350014e0, pb_stsd1)
+    hook(0x11f04196c, 0x35000080, pb_qual)
+    hook(0x11f05385c, 0x350001c0, pb_stsd2)
     image.extend(bytes(-len(image) % 8))
     menu, confirm, yes, apply, select, text, restore, scratch, tail = append_module(
         'format', 8,
@@ -496,7 +508,7 @@ def layout(quality, formats):
     image.extend(bytes(OG_FMT - len(image)) + formats + rows)
     if len(image) > IMAGE_SIZE or image[-12:] != struct.pack('<III', 0xffff, 0, 0):
         raise ValueError('Invalid quality list')
-    return bytes(image), words, scratch - base, tail - base
+    return bytes(image), words, scratch - base, tail - base, badge_blob
 
 
 LT_KEY = 0x11D
@@ -505,7 +517,7 @@ LT_KEY = 0x11D
 def combine(pkg):
     directory = list(profiles(pkg))
     ops = next(ops for _, key, ops in directory if key == 11)
-    image, words, scratch, tail = layout(*(pkg[start:start+size] for _, _, start, size in ops[:2]))
+    image, words, scratch, tail, badge_blob = layout(*(pkg[start:start+size] for _, _, start, size in ops[:2]))
     # Retain native checks and redirect the two menu tables inside the same arena.
     regular = []
     for kind, delta, old, new in ops[2:]:
@@ -520,7 +532,9 @@ def combine(pkg):
     if len(targets) != len(words) + len(regular):
         raise ValueError('Duplicate target')
     arena = FIXED_BASE - BASE
+    badge_off = native_badges.BADGE_ARENA - BASE
     targets.update(range(arena, arena + IMAGE_SIZE, 4))
+    targets.update(range(badge_off, badge_off + len(badge_blob), 4))
     allowed = {258: 0x52813A00, 277: 0x5281E000}
     for _, key, other in directory:
         if key == 11:
@@ -552,7 +566,8 @@ def combine(pkg):
         if key == 11:
             records.append([blob(arena + OG_FMT, image[OG_FMT:]), *regular])
             records.append([blob(arena, image[:scratch]),
-                            blob(arena + tail, image[tail:OG_FMT]), *words])
+                            blob(arena + tail, image[tail:OG_FMT]),
+                            blob(badge_off, badge_blob), *words])
         else:
             records.append([blob(delta, pkg[old:old+new]) if kind == 2 else (kind, delta, old, new)
                             for kind, delta, old, new in other])

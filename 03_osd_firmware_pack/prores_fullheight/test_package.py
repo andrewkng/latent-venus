@@ -218,9 +218,9 @@ def live_labels(cpu, stack):
         width = 130 if badge in ('C4K', 'UHD') else 100
         cpu.reg_write(X0 + 15, width)
         run(0x11e8acf10, 0x11e805b50)
-        assert (cpu.reg_read(X0), cpu.reg_read(X0 + 1)) == (104, 8)
-        label = bytes(cpu.mem_read(cpu.reg_read(X0 + 5), 14)).decode('utf-16le')
-        assert label.rstrip('\0') == 'LT ' + badge
+        assert (cpu.reg_read(X0), cpu.reg_read(X0 + 1), cpu.reg_read(X0 + 3)) == (104, 8, 9)
+        label = bytes(cpu.mem_read(cpu.reg_read(X0 + 5), 20)).decode('utf-16le')
+        assert label.rstrip('\0') == badge + ' 422LT'
         run(cpu.reg_read(arm.UC_ARM64_REG_LR), 0x11e8acf58)
         assert int.from_bytes(cpu.mem_read(stack + 0x80, 2), 'little') == 104 + width + 12
     cpu.reg_write(X0 + 24, 0x3d3c)

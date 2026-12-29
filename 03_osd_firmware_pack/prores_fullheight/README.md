@@ -1,5 +1,10 @@
 # ProRes LT for DC-S9 firmware 2.1
 
+> **Integrated into Official `v1.1.0` (`S9_0210_1.1.0_CN.zip` / `S9_0210_1.1.0_EN.zip`)** with the following upgrades on top of PR #9 (`@vetmiker`):
+> - **100% Native 3-Cell Vector Tiles** (`native_badges.py` / `display_ui.py`): ROM-derived `42×24` type-11 badges (`[6K|24p / 422LT]` ~ `[UHD|24p / 422LT]`) with 8 stock OSD hooks across **Rec Quality**, **MENU → Image Format**, and **Video Q.MENU** (top-right tile + bottom 5-tile strip, orange highlight).
+> - **Live View Condensed HUD Font Fix** (`lt.s`): fixed `w3=1` → `w3=9` (`20×36`, stride `20`) so `ProRes UHD 422LT 23.98p FULL` matches stock baseline.
+> - **In-Camera Playback Demuxer Passthrough** (`lt.s` / `build.py`): 3 guarded P09 `stsd` hooks (`0x11F03F59C`, `0x11F04196C`, `0x11F05385C`) pass `apcs` through as `apcn` while keeping standard `apcs` FourCC on disk.
+
 Optional build for State 8 and OSD 1.0.6. It adds a separate QUALITY toggle
 and updates gyro AUTO metadata on the SD card. The release archives and boot
 installer stay unchanged.
