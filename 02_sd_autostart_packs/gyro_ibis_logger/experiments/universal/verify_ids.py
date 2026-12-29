@@ -11,11 +11,67 @@ import fw_locate
 import universal as U
 
 
+def verify_mode_inputs(p06):
+    """Replay FW 0210 mode construction up to the area-dependent branches."""
+    from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, Uc
+    from unicorn.arm64_const import (
+        UC_ARM64_REG_LR,
+        UC_ARM64_REG_PC,
+        UC_ARM64_REG_SP,
+        UC_ARM64_REG_X0,
+        UC_ARM64_REG_X1,
+    )
+
+    base = 0x11C336000
+    uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    uc.mem_map(base, (len(p06) + 4095) & ~4095)
+    uc.mem_write(base, p06)
+    uc.mem_map(U.SETTINGS & ~4095, 4096)
+    ctx = 0x70000000
+    stop = ctx + 0x1000
+    uc.mem_map(ctx, 0x2000)
+
+    def run(pc, end):
+        uc.reg_write(UC_ARM64_REG_SP, ctx + 0x1F00)
+        uc.reg_write(UC_ARM64_REG_LR, end)
+        uc.reg_write(UC_ARM64_REG_X0, ctx)
+        uc.reg_write(UC_ARM64_REG_X1, ctx + 256)
+        uc.emu_start(pc, end, count=400)
+        assert uc.reg_read(UC_ARM64_REG_PC) == end
+
+    # Set video active. Leave the actual area and all four rate getters intact.
+    for pc in (0x11CC95FF0, 0x11CC96170, 0x11CC96210, 0x11CC95E30, 0x11CC95EF0, 0x11CC95E90, 0x11CC95ED0):
+        uc.mem_write(pc, struct.pack("<II", 0x52800000 + (32 if pc == 0x11CC95FF0 else 0), 0xD65F03C0))
+    for primary, double, speed, enabled, effective in [
+        (0, 0, 60, 0, 60),
+        (1, 0, 60, 1, 60),
+        (0, 1, 30, 1, 60),
+        (0, 256, 60, 1, 120),
+        (1, 257, 25, 1, 50),
+    ]:
+        uc.mem_write(U.SQ_FLAG, struct.pack("<BH", primary, speed))
+        uc.mem_write(U.SQ_DOUBLE, struct.pack("<H", double))
+        uc.mem_write(ctx, bytes(32))
+        run(0x11CB9D950, 0x11CB9DA4C)
+        assert struct.unpack("<B3xI", uc.mem_read(ctx + 4, 8)) == (enabled, effective)
+    # P06 caller passes base, alternate and scaled rectangle buffers in x1,x3,x2.
+    for i, addr in enumerate((0x11CBA6F18, 0x11CBA6F08, 0x11CBA6F10)):
+        assert struct.unpack("<Q", uc.mem_read(addr, 8))[0] == U.RECT_BASE + 16 * i
+    uc.mem_write(ctx + 64, struct.pack("<4I", 0, 0, 6000, 4000))
+    for scale, expected in [(1024, (0, 0, 6000, 4000)), (2048, (1500, 1000, 3000, 2000))]:
+        uc.mem_write(ctx, struct.pack("<QIB", ctx + 64, scale, 0))
+        run(0x11CBE9DF0, stop)
+        assert struct.unpack("<4I", uc.mem_read(ctx + 256, 16)) == expected
+    print("FW mode flags, rate multiplier and Q10 rectangle scaling verified")
+
+
 def main():
     if not __debug__:
         raise RuntimeError("verification requires assertions")
     p05 = Path(fw_locate.require_partition("p05")).read_bytes()
     p06 = Path(fw_locate.require_partition("p06")).read_bytes()
+
+    verify_mode_inputs(p06)
 
     def table(blob, offset, fmt, count):
         row = struct.Struct(fmt)

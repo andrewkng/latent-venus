@@ -53,7 +53,8 @@ v_ready:"""
         LINES["decision"] = "decision: file %u, frame events %u, fps x1000 %u, page %u\r\n"
         LINES["sync"] = "sync: edge %u, first frame ticks %u, IBIS samples %u, start usable %u\r\n"
     if L.UNIV:
-        LINES["univ"] = "UNIV: format %u, quality ID %u, driver %u, area %u, timing estimated\r\n"
+        LINES["rect"] = "rect %u: %u %u %u %u changes %u\r\n"
+        LINES["univ"] = "UNIV: format %u, quality ID %u, driver %u, area %u, SQ flags %u rate %u, timing estimated\r\n"
     strings = "\n".join("t_%s:\n    %s" % (k, _bytes(v.encode() + b"\0")) for k, v in LINES.items())
     words, words65 = L.video_words(), L.video_words(L.M_6K65)
     table, table65 = ("\n".join("    .quad %#x, %#x, %#x" % w for w in ws) for ws in (words, words65))
@@ -211,8 +212,8 @@ p_unknown:
     if L.UNIV:
         import universal
         rates = universal.selection(mov64)
-        snapshot += universal.snapshot()
-        report += universal.status()
+        snapshot += universal.snapshot(mov64)
+        report += universal.status(mov64)
         table = table65 = ""
     # The dedicated S35 packs select complete pages instead of editing JSON.
     apply_pages = copy_parts = data65 = ""

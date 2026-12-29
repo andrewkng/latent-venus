@@ -266,9 +266,12 @@ def variant_page(variant: int) -> bytes:
         p[g.J_FMT_PATH - g.J:g.J_NUM - g.J] = name.ljust(g.J_NUM - g.J_FMT_PATH, b"\0")
         struct.pack_into("<II", p, g.J_LATE - g.J, 0x7FFFFFFF, len(note))
         page = bytes(p)
-    if UNIV_SQ and variant in VIDEO:
+    if UNIV and variant in VIDEO:
         import universal
-        return universal.sq_page(page, *UNIV_SQ)
+        if UNIV_SQ:
+            return universal.sq_page(page, *UNIV_SQ)
+        if variant in universal.PLAYBACK:
+            return universal.sq_page(page, fps, universal.PLAYBACK[variant])
     if UNIV:
         return page
     out = ctrl[g.C_HEADER:g.C_QUEUE] + page + ctrl[g.C_HDR_LEN:g.C_HDR_LEN + 8]
@@ -346,7 +349,7 @@ def default_config() -> bytes:
     if UNIV_SQ:
         return f"MODE=UNIV\r\nExperimental MOV S&Q only. Capture {UNIV_SQ[0]}, playback {UNIV_SQ[1]}. JSONL only.\r\n".encode()
     if UNIV:
-        return b"MODE=UNIV\r\nExperimental stock MOV / MP4 / Lite. FULL / APS-C / Pixel. No E-Stabilization or S&Q.\r\n"
+        return b"MODE=UNIV\r\nExperimental stock MOV / MP4 / Lite. FULL / APS-C / Pixel. Auto MOV S&Q. Disable EIS and Live Cropping.\r\n"
     if S35 in ALL_RATES:
         menu = "3.3K 4:3 APS-C or 6K 3:2 FULL" if S35 == "B465" else "3.3K 4:3 APS-C"
         return f"MODE={S35}\r\n12-bit sensor. MOV {menu} HEVC. JSONL only. Cold boot.\r\n".encode()

@@ -62,10 +62,12 @@ def source() -> str:
         return "str %s, [x19, #%#x]" % (reg, off)
 
     (_, sched, _, _), (_, live, live_o, live_a), (_, frame, frame_o, frame_a) = L.SITES
+    rect_hook = ""
     capture_driver = ""
     if L.UNIV:
         import universal
         capture_driver = universal.capture(mov64)
+        rect_hook = universal.rect_hook(mov64)
     if L.S35 == "B465":
         capture_driver = f"""
     {mov64("x11", L.ACTIVE_DRIVER)}
@@ -475,13 +477,14 @@ frame_stub:
     stp x13, x13, [x12]                // the logger has not accepted a first frame yet: (re)start here
 {capture_driver}    mov w11, #1
     str w11, [x12, #16]
-    b v_out
+    b {"v_rect" if L.UNIV else "v_out"}
 v_next:
     str x13, [x12, #8]
     ldr w11, [x12, #16]
     add w11, w11, #1
     str w11, [x12, #16]
-v_out:
+v_rect:
+{rect_hook}v_out:
     b #{g.frame_entry_addr(g.LOGGER_CODE):#x}
 
     // ==== worker job.  x19 state, x20 end of the text, x21 control page ====

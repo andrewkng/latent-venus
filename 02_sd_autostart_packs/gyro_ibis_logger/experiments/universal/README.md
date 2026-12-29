@@ -7,10 +7,10 @@ or install OSD, S35 or full-height 6:5 modifications.
 
 ## Recording settings
 
-For the default build use normal MOV, MP4 or MP4 Lite video as listed below. Turn off electronic
+For baseline tests use normal MOV, MP4 or MP4 Lite video as listed below. Turn off electronic
 stabilization, Live Cropping, digital zoom and S&Q. Mechanical IBIS can stay on.
-S&Q, dynamic crops and modded video modes are outside
-this build's scope. A matching rate or file extension alone cannot identify
+The default package also detects experimental MOV S&Q combinations below.
+Dynamic crop correction and modded video modes remain outside this build's scope. A matching rate or file extension alone cannot identify
 every unsupported setting.
 
 ### MOV
@@ -60,7 +60,7 @@ for the additional Lite rates.
 The JSONL crop equals the output raster. Driver 14 covers UHD, C4K and
 FHD through 59.94p. Driver 13 covers 3.3K through 50p and Lite 3840×2560.
 Use only the rates listed for each format. Pixel/Pixel at 100/119.88p
-is rejected. S&Q needs separate capture and playback clocks. Electronic
+is rejected. S&Q uses separate capture and playback clocks. Electronic
 stabilization and Live Cropping need per-frame crop data. These settings
 may share recognized IDs and produce incorrect metadata if left enabled.
 
@@ -124,8 +124,8 @@ sensor timing, mode fields and high-speed frame hook cadence remain unverified.
 
 Run `python build.py` here with Python 3.12, keystone-engine, unicorn and
 capstone. Outputs are `dist/UNIV.zip` and `dist/manifest.json`. That manifest
-lists all 236 format/quality/driver/area combinations. The 100 video templates omit the
-unused GCSV headers. The shared sample ring holds 105 seconds of unwritten
+lists 236 real-time and 158 S&Q combinations. The 179 video templates omit the
+unused GCSV headers. The shared sample ring holds 80 seconds of unwritten
 gyro and IBIS data. Keep test clips well below that limit.
 
 Run `python verify_ids.py` with a sibling lumix-s9-mod checkout and local
@@ -133,12 +133,21 @@ FW 0210 P05/P06 images to check all 100 MOV, MP4 and Lite menu and encoder recor
 timing rows, and representative crop paths. The local ARM64 tests use
 simulated camera inputs and do not establish physical camera support.
 
-## Experimental MOV S&Q packs
+## Automatic MOV S&Q in UNIV.zip
 
-Run `python build.py --sq 59.94 23.98` in this directory for capture at
-60000/1001 and playback at 24000/1001. Install only the three files in
-`dist/SQ-59.94-23.98/UNIV.zip`. Each pack is dedicated to one pair.
-The default archive is unchanged. Restore it for real-time recordings.
+Run `python build.py` and install the three files from `dist/UNIV.zip`.
+Use the same pack for normal recording and S&Q. No pack change or manual
+rate selection is needed. The older `--sq CAPTURE PLAYBACK` option is
+only for a fixed-pair comparison and bypasses automatic detection.
+
+At the first frame UNIV snapshots the inputs to P06 routine 0x11CB9D950.
+Firmware emulation confirms that a value of 1 at settings offset 0x1B3,
+0x252 or 0x253 enables the alternate rate path. Either of the latter two
+doubles the 16-bit rate at 0x1B4 once. The settings base is 0x116AECC40.
+S9GYRO.TXT packs the three flags with weights 1, 256 and 4096 and reports
+the raw rate. The interpretation as S&Q and the expected integer labels
+(e.g. 60 for 59.94) need confirmation on hardware. A disabled flag set
+ignores stale rate values. Unknown active combinations are skipped.
 
 | Capture clock | File clock options |
 |---|---|
@@ -155,7 +164,7 @@ The default archive is unchanged. Restore it for real-time recordings.
 These are model test pairs, not a verified camera menu. The selector assumes
 a MOV playback quality ID and the stock capture driver and area for UHD,
 C4K or FHD (FHD only above 60). It requires measured capture cadence and
-at least 24 frame events. It does not detect the S&Q switch. Integer 60,
+at least 24 frame events. Integer 60,
 120 and 180 Hz capture are unverified. If the hook follows playback,
 the logger will skip the clip. The rate tolerance can also admit nearby
 cadences on short clips. Check actual capture speed independently.
@@ -164,13 +173,35 @@ The writer uses capture time for sensorFrameRate, recordFrameRate, frame
 timestamps, gyro and IBIS. fileFrameRate carries the requested playback
 rate. Verify how your importer handles these clocks before stabilizing.
 For the first test, try MOV UHD APS-C 420/10-L at 23.98 playback with
-the 59.94 capture pack. Expect format 6, quality 188, driver 14 and about
+59.94 capture. Expect format 6, quality 188, driver 14 and about
 59940 fps x1000. Compare a 10-second stopwatch shot with the video frame
 count, playback duration and combined JSONL. Save S9GYRO.TXT after each test.
 
 ## Electronic stabilization and Live Cropping research
 
-Automatic on-camera crop tracking is unresolved. The camera logger still
+The default pack samples three firmware rectangles at every frame event.
+P06 0x11CBA6DBC calls 0x11CBEBA00 with buffers 0x116834170 (base),
+0x116834180 (alternate scaled) and 0x116834190 (scaled). Routine
+0x11CBE9DF0 scales around the center using a divisor with 1024 as unity.
+The caller zeroes the scaled origin for some paths. These buffers may
+represent intermediate ISP geometry or stale state. They do not establish
+a final frame-synchronous stabilization transform.
+
+The existing root S9GYRO.TXT reports first rectangles 0–2 and last
+rectangles 3–5 in the same order as x, y, width, height. The repeated
+changes count is the number of transitions where any of the twelve
+values changed. No separate per-clip files are created. Compare short
+clips with identical lens, framing, video quality and mechanical IBIS.
+Save the status immediately after each clip.
+
+1. Start with electronic stabilization and Live Cropping off.
+2. Enable electronic stabilization and repeat a pan, then try High if available.
+3. Disable electronic stabilization and run a complete 20-second Live
+   Cropping move with visibly different first and last positions.
+4. Compare the first and last rectangles to the recorded image. A changing
+   count alone cannot distinguish EIS from zoom or a Live Cropping move.
+
+Automatic on-camera crop correction is unresolved. The camera logger still
 records nominal sensor geometry if the underlying mode matches. It may
 skip modes with different IDs. Use this offline step only with a valid
 combined log and independently known geometry. No motion is inferred

@@ -120,6 +120,63 @@ FULL_DRIVERS = (1, 0x11, 0x18)
 QID_OFFSET, FORMAT_OFFSET = 24, 26
 S_DRIVER, S_QID, S_FORMAT = 0xBC, 0xC0, 0xC4
 PAGES = {}
+AUTO = {}
+PLAYBACK = {}
+# P06 0x11cb9d950 reads these settings before selecting a sensor mode.
+SETTINGS = 0x116AECC40
+SQ_FLAG = SETTINGS + 0x1B3
+SQ_RATE = SETTINGS + 0x1B4
+SQ_DOUBLE = SETTINGS + 0x252
+S_SQ = 0xCC
+RECT_BASE = 0x116834170
+RECT_SLOT = 128
+
+
+def rect_log():
+    # Eight per-clip slots and a stable writer diagnostic snapshot.
+    return L.VARIANTS - (L.g.QUEUE + 1) * RECT_SLOT
+
+
+def rect_hook(mov64):
+    # x12 points to this timing record. Only x9-x13 are scratch.
+    return f"""
+    {mov64("x9", L.CLIP_TAB)}
+    sub x9,x12,x9
+    {mov64("x10", rect_log())}
+    add x9,x10,x9,lsl #2
+    ldr w10,[x12,#16]
+    cmp w10,#1
+    b.ne rect_more
+    str wzr,[x9,#96]
+    {mov64("x10", RECT_BASE)}
+    mov w11,#6
+rect_first:
+    ldr x13,[x10],#8
+    str x13,[x9,#48]
+    str x13,[x9],#8
+    subs w11,w11,#1
+    b.ne rect_first
+    b v_out
+rect_more:
+    {mov64("x10", RECT_BASE)}
+    mov w11,#6
+rect_sample:
+    ldr x13,[x10],#8
+    ldr x12,[x9,#48]
+    cmp x12,x13
+    str x13,[x9,#48]
+    b.eq rect_same
+    orr w11,w11,#256
+rect_same:
+    add x9,x9,#8
+    sub w11,w11,#1
+    tst w11,#255
+    b.ne rect_sample
+    cbz w11,v_out
+    ldr w10,[x9,#48]
+    add w10,w10,#1
+    str w10,[x9,#48]
+"""
 
 
 def profiles():
@@ -221,12 +278,25 @@ def configure(sq=None):
                 if key in PAGES:
                     raise ValueError(f"duplicate profile key {key}")
                 PAGES[key] = page
+    if not sq:
+        for area, name, _, driver, video in profiles():
+            if name not in ("UHD", "C4K", "FHD"):
+                continue
+            for file_rate in SQ_PAIRS.get(video[0], ()):
+                page = len(L.VIDEO) + 1
+                L.VIDEO[page] = video
+                PLAYBACK[page] = file_rate
+                for qid in FORMATS[name][1][RATES.index(file_rate)]:
+                    key = (MOV, qid, driver, area == "Pixel/Pixel", round(float(video[0])))
+                    if key in AUTO:
+                        raise ValueError(f"ambiguous S&Q selector {key}")
+                    AUTO[key] = page
     # JSONL-only packs never use the per-profile 1 KiB GCSV header.
     L.VARIANT_SIZE = L.g.JSON_PAGE_SIZE
     L.VARIANT_COUNT = len(L.VIDEO) + 1
     L.VARIANTS = L.EXT_CODE - L.VARIANT_COUNT * L.VARIANT_SIZE
-    L.IBIS_SECONDS = 105
-    if L.ibis_layout()["end"] > L.VARIANTS or L.g.QUEUE * 32 > L.SUMS - L.CLIP_TAB:
+    L.IBIS_SECONDS = 105 if sq else 80
+    if L.ibis_layout()["end"] > rect_log() or L.g.QUEUE * 32 > L.SUMS - L.CLIP_TAB:
         raise ValueError("logger buffers overlap UNIV pages")
 
 
@@ -245,10 +315,51 @@ def capture(mov64):
     {mov64("x11", AREA)}
     ldrb w11, [x11]
     strb w11, [x12, #{AREA_OFFSET}]
+    {mov64("x11", SQ_FLAG)}
+    ldrb w10, [x11]
+    strb w10, [x12, #28]
+    ldurh w10, [x11, #1]
+    strh w10, [x12, #30]
+    ldrb w10, [x11, #159]
+    ldrb w11, [x11, #160]
+    cmp w11,#1
+    b.hi bad_double
+    cmp w10,#1
+    b.ls valid_double
+bad_double:
+    mov w10,#255
+valid_double:
+    orr w10,w10,w11,lsl #4
+    strb w10,[x12,#29]
 """
 
 
 def selection(mov64):
+    # Only the default multi-mode build requires the live S&Q fields.
+    auto = (
+        ""
+        if L.UNIV_SQ
+        else """
+    ldrb w9,[x11,#28]
+    cmp w9,#1
+    b.hi p_have
+    ldrb w1,[x11,#29]
+    cbz w1,u_single
+    mov w9,#17
+    bic w9,w1,w9
+    cbnz w9,p_have
+    ldrh w9,[x11,#30]
+    lsl w9,w9,#1
+    b u_check_sq
+u_single:
+    cbz w9,u_find
+    ldrh w9,[x11,#30]
+u_check_sq:
+    cbz w9,p_have
+    cmp w9,#180
+    b.hi p_have
+"""
+    )
     # Pack format:quality into 4:12 bits and pixel:driver into 1:7 bits.
     # Never infer geometry from cadence alone. Validate the QID-selected rate
     # against frame timestamps. Keep x10/x11 intact for the writer diagnostics.
@@ -271,13 +382,18 @@ def selection(mov64):
     orr w5, w5, #128
 u_normal:
     adr x2, u_profiles
-    mov w3, #{len(PAGES)}
+    mov w3, #{len(PAGES) + len(AUTO)}
+    mov w9,#0
+{auto}
 u_find:
     ldrh w1, [x2]
     cmp w0, w1
     b.ne u_next
     ldrb w1, [x2, #2]
     cmp w5, w1
+    b.ne u_next
+    ldrb w1,[x2,#7]
+    cmp w9,w1
     b.eq u_match
 u_next:
     add x2, x2, #8
@@ -295,6 +411,7 @@ u_match:
     b.eq p_have
 u_rate:
     ldr w15, [x2, #4]
+    and w15,w15,#0xffffff
     // Reject stale 23.98/24 and 47.95/48 IDs even on short clips. Compare
     // the measured span with the midpoint of the appropriate pair.
     {mov64("x1", 500250)}
@@ -318,12 +435,12 @@ u_boundary:
     .balign 4
 u_profiles:
 """ + "".join(
-        f"    .short {(fmt << 12) | qid}\n    .byte {driver | (pixel << 7)}, {page}\n    .word {L.frame_ticks(page)}\n"
-        for (fmt, qid, driver, pixel), page in PAGES.items()
+        f"    .short {(fmt << 12) | qid}\n    .byte {driver | (pixel << 7)}, {page}\n    .word {L.frame_ticks(page) | (speed << 24)}\n"
+        for (fmt, qid, driver, pixel, speed), page in ({(*k, 0): v for k, v in PAGES.items()} | AUTO).items()
     )
 
 
-def snapshot():
+def snapshot(mov64):
     return f"""
     ldr w0, [x11, #{L.DRIVER_OFFSET}]
     str w0, [x19, #{S_DRIVER}]
@@ -333,15 +450,49 @@ def snapshot():
     str w0, [x19, #{S_AREA}]
     ldrb w0, [x11, #{FORMAT_OFFSET}]
     str w0, [x19, #{S_FORMAT}]
+    ldr w0,[x11,#28]
+    str w0,[x19,#{S_SQ}]
+    {mov64("x0", L.CLIP_TAB)}
+    sub x0,x11,x0
+    {mov64("x1", rect_log())}
+    add x0,x1,x0,lsl #2
+    add x1,x1,#{L.g.QUEUE * RECT_SLOT}
+    ldr w5,[x11,#16]
+    mov w2,#7
+u_rect_copy:
+    ldp x3,x4,[x0],#16
+    cmp w5,#0
+    csel x3,x3,xzr,ne
+    csel x4,x4,xzr,ne
+    stp x3,x4,[x1],#16
+    subs w2,w2,#1
+    b.ne u_rect_copy
 """
 
 
-def status():
+def status(mov64):
     return f"""
     adr x1, t_univ
     ldr w2, [x19, #{S_FORMAT}]
     ldr w3, [x19, #{S_QID}]
     ldr w4, [x19, #{S_DRIVER}]
     ldr w5, [x19, #{S_AREA}]
+    ldrh w6,[x19,#{S_SQ}]
+    ldrh w7,[x19,#{S_SQ + 2}]
     bl #{L.E_PUT:#x}
+    stp x22,x23,[sp,#-16]!
+    {mov64("x22", rect_log() + L.g.QUEUE * RECT_SLOT)}
+    mov w23,#0
+u_rect_print:
+    adr x1,t_rect
+    mov w2,w23
+    add x7,x22,x23,lsl #4
+    ldp w3,w4,[x7]
+    ldp w5,w6,[x7,#8]
+    ldr w7,[x22,#96]
+    bl #{L.E_PUT:#x}
+    add w23,w23,#1
+    cmp w23,#6
+    b.lo u_rect_print
+    ldp x22,x23,[sp],#16
 """
