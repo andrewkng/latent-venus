@@ -25,6 +25,7 @@
   - **视频 Q.MENU（实机短按 Q 键）**：新增 `qmenu_icon_hook`（`0x11E870B80`）、`master_col_hook`（`0x11E8787A0`）、`rows6_hook`（`0x11E7D8B00`），右上角磁贴与底部 5 档选择栏均完整呈现原厂 3 格矢量磁贴与橙色高亮。
 - **Live View 实时取景顶栏字体修复**（[lt.s](prores_fullheight/lt.s)）：将 `suffix:` 字体样式从无效值 `w3=1`（误落回 `36×36` 宽体）修正为原厂窄体 HUD 字体 **`w3=9`（`20×36`）**、字距 `20`，`ProRes  UHD 422LT  23.98p  FULL` 字高、字宽与基线完全统一。
 - **ProRes LT（`apcs`）机内回放解复用放行**：在 `S9MOD.PKG` profile `0x11D` 中植入 P09 MOV 解复用器 3 处 `stsd` 检查点（`0x11F03F59C`、`0x11F04196C`、`0x11F05385C`）的 `apcs` → `apcn` 放行补丁；落盘 `.MOV` 文件仍保持标准 `apcs` FourCC（兼容 DaVinci / Premiere / macOS）。
+- **与 `6K 2.37:1` / `4.6K 6:5` 强制互斥（设计预期）**：`ProRes LT (0x011D)` 与 **`6K 2.37:1 (S2 / 0x0102)`**、**`4.6K 6:5 (S21 / 0x0115)`** 共享 6K Open Gate ISP 位点（`0x11CA8E054`），预检会主动**fail-closed 拒绝同时启用**，以防多补丁叠加引发取景比例或录制几何异常。启用 `6K 2.37:1` 或 `4.6K 6:5` 前，请先在原厂菜单切回 `MOV` 并在 `画质解锁` 中**关闭 `ProRes LT`**（半按快门提交）；反之开启 `ProRes LT` 前需先退出这两档（其余 15 个视频档位不受影响）。
 
 #### ② ARRI LogC3 实时 Log View Assist 原生集成（PR #11 · `@andrewkng`）
 - 在 `S9AUTO.BIN` 中集成 `arri_va_fix` 的两处前置校验守卫写：`0x11C56AC84`（`PRED_A` 提前返回改 `nop`）与 `0x11C8D8EC0`（`isVLogPair` 尾跳至 `isLogOrARRI`），写前严格校验原厂指令字，不符整处跳过。
@@ -82,7 +83,7 @@
 1. 确认相机为 **FW 0210** 且已刷入 **State 8** 底座。
 2. 备份并删除 SD 卡根目录旧版 mod 文件，解压 **`S9_0210_1.1.0_CN.zip`** 或 **`S9_0210_1.1.0_EN.zip`** 内全部 **8 个文件**到 SD 卡根目录（切勿混拷）。
 3. 拔 USB → 关机 → **拆电池静置 30 秒** → 装回开机，默认 **`BACK + Q`** 唤醒。
-4. 提示：使用 ProRes LT 时请在 `画质解锁` 中同时开启 `ProRes & All-I` 与 `ProRes LT`（半按快门提交切换）。
+4. 提示：使用 ProRes LT 时请在 `画质解锁` 中同时开启 `ProRes & All-I` 与 `ProRes LT`（半按快门提交切换）。**互斥注意**：`ProRes LT` 与 `6K 2.37:1 (S2)`、`4.6K 6:5 (S21)` 共享 `0x11CA8E054` 强制互斥——使用这两档前请先切回 `MOV` 并关闭 `ProRes LT`；开启 `ProRes LT` 前请先退出这两档（其余 15 个视频档位不受影响）。
 5. **回滚**：删除 SD 卡根目录 8 个文件，拆电池 30 秒后正常开机。
 
 ### 6. 贡献者与致谢
@@ -110,6 +111,7 @@
   - ROM-derived `42×24` type-11 3-cell vector badges (`icon_id` `0x48E0..0x48E4`, cave `0x11E5B1000..0x11E5B1FA0`) wired through **8 stock OSD hooks** covering **Rec Quality**, **MENU → Image Format**, and **Video Q.MENU** (top-right tile + bottom 5-tile strip with stock orange highlight).
   - Fixed Live View HUD font style `w3=1 → w3=9` (`20×36` condensed, stride `20`) so `ProRes UHD 422LT 23.98p FULL` matches stock baseline and glyph width.
   - Added 3 P09 MOV demuxer `stsd` hooks (`0x11F03F59C`, `0x11F04196C`, `0x11F05385C`) passing `apcs` through as `apcn` for in-camera playback while keeping standard `apcs` FourCC on disk.
+  - **Intentional mutual exclusion with `6K 2.37:1` & `4.6K 6:5`**: `ProRes LT (0x011D)` shares the 6K Open Gate ISP site `0x11CA8E054` with **`6K 2.37:1 (S2 / 0x0102)`** and **`4.6K 6:5 (S21 / 0x0115)`**; preflight intentionally fails closed to prevent geometry/framing bugs. Return to `MOV` and turn OFF `ProRes LT` under `QUALITY` (commit with half-shutter) before enabling `S2`/`S21`, and exit `S2`/`S21` before enabling `ProRes LT` (all other 15 video modes are unaffected).
 - **ARRI LogC3 Live Log View Assist Integrated** (PR #11 by **`@andrewkng`**): two guarded writes (`0x11C56AC84`, `0x11C8D8EC0`) built into `S9AUTO.BIN`. Recording is untouched; playback remains governed by clip MakerNote tag `0x89`.
 - **UNIV Gyro + IBIS Logger Integrated & 12-bit S35 in Source Tree** (PR #12 by **`@yshui1`**): bundles `S9GYRA.BIN` + `S9GYRO.DAT` + `S9GYRO.CFG` (default `MODE=UNIV`, built from camera-tested `bf81c9a` MOV UNIV; newer experimental MP4/Lite/S&Q commits `5da661e`..`9dc0332` and `12-bit S35` packs are merged in source). Set `MODE=OFF` in `S9GYRO.CFG` to disable logging.
 - **`S9AUTO.BIN` v3 Wake Fix** + **PR #8 (`@YlmfGo`)**: moved PR #11/#12 execution before `S9CORE.__entry`, replaced active firmware clobber `0x11F604000` with zeroed 4 KB `S9PL` tail `[H+0x4E000, H+0x4F000)`, enforced AAPCS64 callee-saved registers, added DMA `dc civac` + warm-boot zero-I/O guards, and merged `@YlmfGo`'s `v1.0.6` warm-reboot port under `03_osd_firmware_pack/warmboot/`.
@@ -123,7 +125,7 @@
 1. Ensure **DC-S9 FW 0210** with **State 8** base installed.
 2. Back up and remove older mod files from the SD card root, then extract all **8 files** from either `S9_0210_1.1.0_EN.zip` or `S9_0210_1.1.0_CN.zip` to the SD card root.
 3. Disconnect USB, power off, **remove the battery for 30 seconds**, reinstall, and boot normally.
-4. Default wake shortcut: **`BACK + Q`**. Enable both `ProRes & All-I` and `ProRes LT` under `QUALITY` to expose ProRes LT.
+4. Default wake shortcut: **`BACK + Q`**. Enable both `ProRes & All-I` and `ProRes LT` under `QUALITY` to expose ProRes LT. **Mutual exclusion**: `ProRes LT` is mutually exclusive with `6K 2.37:1 (S2)` and `4.6K 6:5 (S21)` (shared `0x11CA8E054` site) — return to `MOV` and disable `ProRes LT` before enabling `S2`/`S21`, and exit `S2`/`S21` before enabling `ProRes LT` (all other 15 video modes are unaffected).
 5. **Rollback**: delete the 8 files from the SD card root and pull the battery for 30 seconds.
 
 ### 4. Verification & Contributors

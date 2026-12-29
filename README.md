@@ -82,8 +82,10 @@ latent-venus/                                  [根目录：总项目]
 2. 按需**任选一个**语言包解压：**`S9_0210_1.1.0_CN.zip`**（中文）或 **`S9_0210_1.1.0_EN.zip`**（英文）。
 3. 备份并清除旧版文件后，将包内全部 **8 个文件**（`S9AUTO.BIN`、`S9CORE.BIN`、`S9MOD.PKG`、`S9MOD.CFG`、`S9FONT.BIN`、`S9GYRA.BIN`、`S9GYRO.DAT`、`S9GYRO.CFG`）复制到 **SD 卡根目录**；切勿与旧版或独立 `S9AUTO.BIN` 混拷。
 4. 拔 USB → 关机 → **拆下电池静置 30 秒彻底断电** → 装回电池正常开机。
-5. 默认同时按 **`BACK + Q`** 唤醒 5 栏菜单；启用 ProRes LT 请在 `画质解锁` 同时开启 `ProRes & All-I` 与 `ProRes LT`（半按快门提交）。不需要陀螺仪记录时可将 `S9GYRO.CFG` 首行改为 `MODE=OFF`。
+5. 默认同时按 **`BACK + Q`** 唤醒 5 栏菜单；启用 ProRes LT 请在 `画质解锁` 同时开启 `ProRes & All-I` 与 `ProRes LT`（半按快门提交）。启用 `6K 2.37:1` / `4.6K 6:5` 前请先切回 `MOV` 并关闭 `ProRes LT`。不需要陀螺仪记录时可将 `S9GYRO.CFG` 首行改为 `MODE=OFF`。
 6. **回滚**：删除 SD 卡根目录 8 个文件并拔电池 30 秒；彻底卸载 Flash State 8 请运行 `S9_一键刷入工具.bat` 菜单 `[6]`。
+
+> ⚠️ **档位互斥说明（`ProRes LT` ↔ `6K 2.37:1` / `4.6K 6:5`）**：`ProRes LT (0x011D)` 与 `6K 2.37:1 (S2 / 0x0102)`、`4.6K 6:5 (S21 / 0x0115)` 共享 6K Open Gate 管线位点（`0x11CA8E054`），为防止多补丁叠加引发取景比例或录制几何异常，预检已**强制互斥（fail-closed）**。启用 `6K 2.37:1` 或 `4.6K 6:5` 前，请先在原厂菜单切回 `MOV`，并在扩展菜单 `画质解锁` 中**关闭 `ProRes LT`**（半按快门提交）；反之开启 `ProRes LT` 前需先退出这两档（其余 15 个视频档位不受影响）。
 
 ### 使用须知：关机后菜单无法唤醒的恢复方法
 
@@ -143,3 +145,4 @@ See the standalone English overview in **[README_EN.md](README_EN.md)** and the 
 - **Latest Chinese UI (`v1.1.0`, 8 files, camera verified)**: [`03_osd_firmware_pack/S9_0210_1.1.0_CN.zip`](03_osd_firmware_pack/S9_0210_1.1.0_CN.zip) (`63,883 B`, SHA-256 `863358b59eec37d91fab258191106016657efa931121a919d8f0a4e776e19e22`)
 - **Android Base Flasher App (`v2.2.1`, Bilingual CN/EN, Material Design 3)**: [`05_android_base_flasher/LatentVenus-BaseFlasher-2.2.1.apk`](05_android_base_flasher/LatentVenus-BaseFlasher-2.2.1.apk) (`117,967 B`, SHA-256 `f762d3eec30b01b22fe66f83276c5f05212db1c4307e48a733494d7920e202f5`)
 - **Merged PRs**: `#8` (`@YlmfGo`), `#9` (`@vetmiker`), `#11` (`@andrewkng`), `#12` (`@yshui1`).
+- **Mode mutual exclusion**: `ProRes LT (0x011D)` is intentionally mutually exclusive with **`6K 2.37:1 (S2 / 0x0102)`** and **`4.6K 6:5 (S21 / 0x0115)`** (shared 6K Open Gate ISP site `0x11CA8E054`; preflight fails closed). Return to `MOV` and turn OFF `ProRes LT` under `QUALITY` before enabling `S2`/`S21` (and vice versa); all other 15 video modes are unaffected.

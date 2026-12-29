@@ -41,6 +41,8 @@
 - **第 `3/3` 页**：`S22` `2304×1920` 2.3K 6:5 24–60p → **`HFR_65` `2304×1920` 120p** → `S8` `1920×1280` 2K OG 120p → `S23` `1536×1280` 1.5K 6:5 120p → `恢复完全原厂`
 - **新增 5 档满高 ProRes LT（`23.98p`）**：在 `画质解锁` 同时开启 `ProRes & All-I` 与 `ProRes LT`（半按快门提交）后，于原厂 `Rec. File Format → ProRes LT` 选择 `6K` / `6:5` / `C4K` / `4:3` / `UHD`。
 
+> ⚠️ **档位互斥提示（`ProRes LT` ↔ `6K 2.37:1` / `4.6K 6:5`）**：`ProRes LT (0x011D)` 与 `6K 2.37:1 (S2 / 0x0102)`、`4.6K 6:5 (S21 / 0x0115)` 共享 6K Open Gate 管线位点（`0x11CA8E054`），预检已**强制互斥（fail-closed）**。启用 `6K 2.37:1` 或 `4.6K 6:5` 前，请先在原厂菜单切回 `MOV` 并在 `画质解锁` 中**关闭 `ProRes LT`**（半按快门提交）；反之开启 `ProRes LT` 前需先退出这两档（其余 15 个视频档位不受影响）。
+
 ### 部署步骤（**8 文件**）
 
 1. 确认相机为 **FW 0210** 且已刷入 **State 8** 底座。
@@ -80,3 +82,5 @@
 3. Disconnect USB, power off, **remove the battery for 30 seconds**, reinstall, and boot normally.
 4. Default wake: **`BACK + Q`**. Enable both `ProRes & All-I` and `ProRes LT` under `QUALITY` to use ProRes LT.
 5. **Rollback**: delete the 8 files from the SD card root and pull the battery for 30 seconds.
+
+> ⚠️ **Mode Mutual Exclusion (`ProRes LT` ↔ `6K 2.37:1` / `4.6K 6:5`)**: `ProRes LT (0x011D)` is intentionally mutually exclusive with **`6K 2.37:1 (S2 / 0x0102)`** and **`4.6K 6:5 (S21 / 0x0115)`** (shared 6K Open Gate ISP site `0x11CA8E054`; preflight fails closed to prevent geometry/framing bugs). Before enabling `6K 2.37:1` or `4.6K 6:5`, return to `MOV` and turn OFF `ProRes LT` under `QUALITY` (commit with half-shutter); conversely, disable `S2`/`S21` before enabling `ProRes LT`. All other 15 video modes are unaffected.

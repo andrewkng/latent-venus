@@ -47,8 +47,10 @@
 2. Extract **one** archive: **`S9_0210_1.1.0_EN.zip`** (English) **or** **`S9_0210_1.1.0_CN.zip`** (Chinese).
 3. Back up and remove older mod files, then copy all **8 files** (`S9AUTO.BIN`, `S9CORE.BIN`, `S9MOD.PKG`, `S9MOD.CFG`, `S9FONT.BIN`, `S9GYRA.BIN`, `S9GYRO.DAT`, `S9GYRO.CFG`) to the SD card root.
 4. Disconnect USB, power off, **remove the battery for 30 seconds**, reinstall, and boot normally.
-5. Default wake: **`BACK + Q`**. Enable both `ProRes & All-I` and `ProRes LT` under `QUALITY` to use ProRes LT. Change `S9GYRO.CFG` first line to `MODE=OFF` to disable gyro logging.
+5. Default wake: **`BACK + Q`**. Enable both `ProRes & All-I` and `ProRes LT` under `QUALITY` to use ProRes LT (switch back to `MOV` and disable `ProRes LT` before enabling `6K 2.37:1` / `4.6K 6:5`). Change `S9GYRO.CFG` first line to `MODE=OFF` to disable gyro logging.
 6. **Rollback**: delete the 8 SD-card files → pull the battery for 30 seconds → boot normally.
+
+> ⚠️ **Mode Mutual Exclusion (`ProRes LT` ↔ `6K 2.37:1` / `4.6K 6:5`)**: `ProRes LT (0x011D)` is intentionally mutually exclusive with **`6K 2.37:1 (S2 / 0x0102)`** and **`4.6K 6:5 (S21 / 0x0115)`** (they share the 6K Open Gate ISP site `0x11CA8E054`; preflight fails closed to prevent geometry/framing bugs). Before enabling `6K 2.37:1` or `4.6K 6:5`, return the camera to `MOV` and turn OFF `ProRes LT` under `QUALITY` (commit with half-shutter); conversely, disable `S2`/`S21` before enabling `ProRes LT`. All other 15 video modes are unaffected.
 
 ## Components Summary
 
