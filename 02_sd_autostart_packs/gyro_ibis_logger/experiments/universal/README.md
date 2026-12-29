@@ -7,7 +7,7 @@ or install OSD, S35 or full-height 6:5 modifications.
 
 ## Recording settings
 
-Use normal MOV, MP4 or MP4 Lite video as listed below. Turn off electronic
+For the default build use normal MOV, MP4 or MP4 Lite video as listed below. Turn off electronic
 stabilization, Live Cropping, digital zoom and S&Q. Mechanical IBIS can stay on.
 S&Q, dynamic crops and modded video modes are outside
 this build's scope. A matching rate or file extension alone cannot identify
@@ -132,3 +132,70 @@ Run `python verify_ids.py` with a sibling lumix-s9-mod checkout and local
 FW 0210 P05/P06 images to check all 100 MOV, MP4 and Lite menu and encoder records,
 timing rows, and representative crop paths. The local ARM64 tests use
 simulated camera inputs and do not establish physical camera support.
+
+## Experimental MOV S&Q packs
+
+Run `python build.py --sq 59.94 23.98` in this directory for capture at
+60000/1001 and playback at 24000/1001. Install only the three files in
+`dist/SQ-59.94-23.98/UNIV.zip`. Each pack is dedicated to one pair.
+The default archive is unchanged. Restore it for real-time recordings.
+
+| Capture clock | File clock options |
+|---|---|
+| 47.95 | 23.98, 29.97 |
+| 48 | 24 |
+| 50 | 25 |
+| 59.94 | 23.98, 29.97 |
+| 100 | 25, 50 |
+| 119.88 | 23.98, 29.97, 59.94 |
+| 24 | 48 |
+| 25 | 50 |
+| 29.97 | 59.94 |
+
+These are model test pairs, not a verified camera menu. The selector assumes
+a MOV playback quality ID and the stock capture driver and area for UHD,
+C4K or FHD (FHD only above 60). It requires measured capture cadence and
+at least 24 frame events. It does not detect the S&Q switch. Integer 60,
+120 and 180 Hz capture are unverified. If the hook follows playback,
+the logger will skip the clip. The rate tolerance can also admit nearby
+cadences on short clips. Check actual capture speed independently.
+
+The writer uses capture time for sensorFrameRate, recordFrameRate, frame
+timestamps, gyro and IBIS. fileFrameRate carries the requested playback
+rate. Verify how your importer handles these clocks before stabilizing.
+For the first test, try MOV UHD APS-C 420/10-L at 23.98 playback with
+the 59.94 capture pack. Expect format 6, quality 188, driver 14 and about
+59940 fps x1000. Compare a 10-second stopwatch shot with the video frame
+count, playback duration and combined JSONL. Save S9GYRO.TXT after each test.
+
+## Electronic stabilization and Live Cropping research
+
+Automatic on-camera crop tracking is unresolved. The camera logger still
+records nominal sensor geometry if the underlying mode matches. It may
+skip modes with different IDs. Use this offline step only with a valid
+combined log and independently known geometry. No motion is inferred
+from gyro or IBIS alone.
+
+`python geometry.py clip.JSONL corrected.JSONL --measured rectangles.jsonl`
+takes one measured rectangle per frame in absolute 5952 by 3968 sensor
+coordinates. Each line must have this form.
+
+```json
+{"frameNumber":1,"cropX":800,"cropY":900,"cropWidth":3840,"cropHeight":2160}
+```
+
+The rectangle must fit the original sensor crop. Rotation, nonlinear EIS
+warping and changing readout timing are unsupported. For an approximate
+linear Live Cropping path, provide a frame count and two rectangles in
+x, y, width, height order. Example for a full-frame source with 600 frames:
+
+```sh
+python geometry.py clip.JSONL corrected.JSONL --linear 600 800 900 3840 2160 1200 1100 3200 1800
+```
+
+The actual camera easing may differ. Supply measured rectangles for
+nonlinear motion. If the logger recorded extra tail frames, add
+`--frames 600` only after confirming the video has exactly 600 frames.
+The tool rejects mismatched counts and writes one new combined JSONL.
+It preserves sensor timing and all gyro and IBIS bytes. Run
+`python test_geometry.py` for the offline tests.

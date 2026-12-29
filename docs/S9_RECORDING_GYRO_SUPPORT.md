@@ -6,7 +6,7 @@
 
 ## UNIV experimental update
 
-The baseline below predates UNIV. The [expanded stock video build](../02_sd_autostart_packs/gyro_ibis_logger/experiments/universal/README.md) has offline coverage for 100 quality IDs (78 MOV, 14 MP4, 8 MP4 Lite), 236 format/ID/driver/area combinations and 100 capture profiles. It includes FULL and APS-C UHD, C4K and FHD, APS-C 3.3K, full-frame 6K and 5.9K, Lite 3840×2560 and Pixel/Pixel where mapped through 59.94p. Only synchronized combined JSONL is written. S&Q, dynamic crops and modified video modes remain outside its scope. No UNIV mode has camera validation yet.
+The baseline below predates UNIV. The [expanded stock video build](../02_sd_autostart_packs/gyro_ibis_logger/experiments/universal/README.md) has offline coverage for 100 quality IDs (78 MOV, 14 MP4, 8 MP4 Lite), 236 format/ID/driver/area combinations and 100 capture profiles. It includes FULL and APS-C UHD, C4K and FHD, APS-C 3.3K, full-frame 6K and 5.9K, Lite 3840×2560 and Pixel/Pixel where mapped through 59.94p. Only synchronized combined JSONL is written. Separate experimental MOV S&Q builds cover 14 capture/playback pairs in simulation. The offline geometry tool accepts measured per-frame rectangles or a linear Live Cropping approximation. Automatic EIS and Live Cropping tracking and modified video modes remain outside the default pack. No UNIV mode has camera validation yet.
 
 ## Stock MOV
 

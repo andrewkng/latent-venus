@@ -90,6 +90,7 @@ FULL_HEIGHT_65 = (4768, 3968)  # MODE=6K65: frame and sensor crop, 1:1
 
 
 UNIV = False
+UNIV_SQ = None
 M_UNIV = 8
 S35 = None
 DIAGNOSTIC = False
@@ -265,6 +266,9 @@ def variant_page(variant: int) -> bytes:
         p[g.J_FMT_PATH - g.J:g.J_NUM - g.J] = name.ljust(g.J_NUM - g.J_FMT_PATH, b"\0")
         struct.pack_into("<II", p, g.J_LATE - g.J, 0x7FFFFFFF, len(note))
         page = bytes(p)
+    if UNIV_SQ and variant in VIDEO:
+        import universal
+        return universal.sq_page(page, *UNIV_SQ)
     if UNIV:
         return page
     out = ctrl[g.C_HEADER:g.C_QUEUE] + page + ctrl[g.C_HDR_LEN:g.C_HDR_LEN + 8]
@@ -339,6 +343,8 @@ def build_dat(supervisor: bytes, extension: bytes) -> bytes:
 
 
 def default_config() -> bytes:
+    if UNIV_SQ:
+        return f"MODE=UNIV\r\nExperimental MOV S&Q only. Capture {UNIV_SQ[0]}, playback {UNIV_SQ[1]}. JSONL only.\r\n".encode()
     if UNIV:
         return b"MODE=UNIV\r\nExperimental stock MOV / MP4 / Lite. FULL / APS-C / Pixel. No E-Stabilization or S&Q.\r\n"
     if S35 in ALL_RATES:

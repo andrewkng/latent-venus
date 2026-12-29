@@ -1,5 +1,7 @@
 """UNIV: stock recording selection, FW 0210. No video mode writes."""
 
+import struct
+
 import layout as L
 
 # The same MOV quality ID can select different sensor windows. Tuples are
@@ -156,7 +158,41 @@ def profiles():
                     yield area, name, ids, driver, (rate, frame, crop, ro)
 
 
-def configure():
+SQ_PAIRS = {
+    "50": ("25",),
+    "100": ("25", "50"),
+    "59.94": ("23.98", "29.97"),
+    "119.88": ("23.98", "29.97", "59.94"),
+    "48": ("24",),
+    "47.95": ("23.98", "29.97"),
+    "25": ("50",),
+    "29.97": ("59.94",),
+    "24": ("48",),
+}
+
+
+def sq_page(page, capture, playback):
+    """Keep sensor time for sample grouping. Only file playback changes."""
+    g = L.g
+    n, d = g.FRAME_RATES[playback]
+    a, b = g.FRAME_RATES[capture]
+    buf = bytearray(page)
+    size = struct.unpack_from("<I", buf, g.J_HEAD_LEN - g.J)[0]
+    key = b'"fileFrameRate":'
+    old = key + str(a / b).encode()
+    head = page[:size]
+    if head.count(old) != 1:
+        raise ValueError("unexpected JSONL rate fields")
+    head = head.replace(old, key + str(n / d).encode())
+    limit = g.J_PRE - g.J
+    if len(head) >= limit:
+        raise ValueError("S&Q header too long")
+    buf[:limit] = head.ljust(limit, b"\0")
+    struct.pack_into("<I", buf, g.J_HEAD_LEN - g.J, len(head))
+    return bytes(buf)
+
+
+def configure(sq=None):
     """Run in a fresh process before importing the assemblers."""
     if L.S35 or L.UNIV:
         raise RuntimeError("UNIV must be built separately")
@@ -164,11 +200,22 @@ def configure():
     L.DAT_MAGIC = int.from_bytes(b"UNIV", "little")
     L.MODES["UNIV"] = L.M_UNIV
     L.g.FRAME_RATES.update({"100": (100, 1), "119.88": (120000, 1001)})
+    if sq:
+        capture_rate, playback = sq
+        if playback not in SQ_PAIRS.get(capture_rate, ()):
+            raise ValueError("unsupported S&Q capture/playback pair")
+        L.UNIV_SQ = sq
     L.VIDEO.clear()
     for area, name, ids, driver, video in profiles():
+        if sq:
+            if name not in ("UHD", "C4K", "FHD") or video[0] != capture_rate:
+                continue
+            # The menu describes the file. The active driver and measured
+            # cadence must match the capture profile independently.
+            ids = FORMATS[name][1][RATES.index(playback)]
         page = len(L.VIDEO) + 1
         L.VIDEO[page] = video
-        for fmt in (MOV, MP4, LITE):
+        for fmt in (MOV,) if sq else (MOV, MP4, LITE):
             for qid in ids if fmt == MOV else EXTRA.get((fmt, name, video[0]), ()):
                 key = (fmt, qid, driver, area == "Pixel/Pixel")
                 if key in PAGES:

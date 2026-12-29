@@ -1,6 +1,8 @@
 """Build and emulate the expanded stock JSONL-only UNIV package."""
 
+import argparse
 import hashlib
+import json
 import struct
 import sys
 import zipfile
@@ -35,28 +37,35 @@ def verify(model):
         (qid, driver, fmt, 1 if pixel else 0 if driver in U.FULL_DRIVERS else 2, L.frame_ticks(page), page)
         for (fmt, qid, driver, pixel), page in U.PAGES.items()
     ]
-    cases.extend(
-        [
-            (0xBB, 14, 6, 0, 1000000, U.PAGES[6, 0xBB, 14, False]),  # automatic APS-C
-            (0xBB, 1, 6, 1, 1000000, 0),
-            (0xBB, 14, 6, 4, 1000000, 0),
-            (0xBB, 142, 6, 0, 1000000, 0),
-            (0x60BB, 14, 6, 0, 1000000, 0),
-            (0x232, 13, 5, 1, 800800, 0),
-            (0x23F, 23, 11, 1, 200200, 0),
-            (0xBB, 1, 6, 2, 1000000, 0),  # inconsistent area
-            (0xBB, 1, 5, 0, 1000000, 0),  # MP4
-            (0xBB, 1, 6, 0, 800800, 0),
-            (0xBB, 1, 6, 0, 1001000, 0),
-            (0xBC, 1, 6, 0, 1000000, 0),
-            (0xB8, 14, 6, 2, 500500, 0),
-            (0xB7, 14, 6, 2, 500000, 0),
-            (0xB8, 1, 6, 0, 500000, 0),
-            (0xE7, 14, 6, 2, 500000, 0),
-            (0xFFFF, 1, 6, 0, 1000000, 0),
-            (0xBB, 1, 6, 0, 1000000, 4),
-        ]
-    )
+    if L.UNIV_SQ:
+        q, d, f, a, t, page = cases[0]
+        num, den = L.g.FRAME_RATES[L.UNIV_SQ[1]]
+        cases.extend(
+            [(q, d, f, a, L.g.COUNTER_HZ * den // num, 0), (q, d, 5, a, t, 0), (65535, d, f, a, t, 0)]
+        )
+    else:
+        cases.extend(
+            [
+                (0xBB, 14, 6, 0, 1000000, U.PAGES[6, 0xBB, 14, False]),  # automatic APS-C
+                (0xBB, 1, 6, 1, 1000000, 0),
+                (0xBB, 14, 6, 4, 1000000, 0),
+                (0xBB, 142, 6, 0, 1000000, 0),
+                (0x60BB, 14, 6, 0, 1000000, 0),
+                (0x232, 13, 5, 1, 800800, 0),
+                (0x23F, 23, 11, 1, 200200, 0),
+                (0xBB, 1, 6, 2, 1000000, 0),  # inconsistent area
+                (0xBB, 1, 5, 0, 1000000, 0),  # MP4
+                (0xBB, 1, 6, 0, 800800, 0),
+                (0xBB, 1, 6, 0, 1001000, 0),
+                (0xBC, 1, 6, 0, 1000000, 0),
+                (0xB8, 14, 6, 2, 500500, 0),
+                (0xB7, 14, 6, 2, 500000, 0),
+                (0xB8, 1, 6, 0, 500000, 0),
+                (0xE7, 14, 6, 2, 500000, 0),
+                (0xFFFF, 1, 6, 0, 1000000, 0),
+                (0xBB, 1, 6, 0, 1000000, 4),
+            ]
+        )
     for file, (qid, driver, fmt, area, ticks, page) in enumerate(cases, 8001):
         select(cam, qid, driver, fmt, area)
         gyro, ibis, lag = cam.record(file, 950, ticks, first_ms=350)
@@ -68,18 +77,29 @@ def verify(model):
         if page:
             fps, frame, crop, ro = L.VIDEO[page]
             assert outputs == {filename}, (qid, outputs, cam.status())
-            assert cam.out[filename] == L.g.expected_jsonl(
+            expected = L.g.expected_jsonl(
                 gyro, ibis[::2], 2, lag_ms=lag, fps=fps, frame=frame, crop=crop, readout_ms=ro
-            ), hex(qid)
+            )
+            actual = cam.out[filename]
+            if L.UNIV_SQ:
+                clip = json.loads(actual.splitlines()[0])["header"]["clip"]
+                assert clip["fileFrameRate"] == num / den
+                assert clip["sensorFrameRate"] == clip["recordFrameRate"] != num / den
+                expected = expected.replace(
+                    f'"fileFrameRate":{clip["sensorFrameRate"]}'.encode(),
+                    f'"fileFrameRate":{num / den}'.encode(),
+                    1,
+                )
+            assert actual == expected, hex(qid)
         else:
             assert not outputs, outputs
         assert f"quality ID {qid}, driver {driver}" in cam.status(), cam.status()
     assert f"not logged {sum(c[-1] == 0 for c in cases)}," in cam.status()
-    assert cam.state(L.S_VAR) == 4
+    assert cam.state(L.S_VAR) == cases[-1][-1]
     # Failed synchronization must not fall through to the legacy raw writer.
-    select(cam, 0xBB)
-    for number, (samples, first) in enumerate(((450, 350), (950, None), (1200, 1700)), 8501):
-        cam.record(number, samples, 1000000, first_ms=first)
+    select(cam, *cases[0][:4])
+    for number, (samples, first) in enumerate(((240, 350), (950, None), (1200, 1700)), 8501):
+        cam.record(number, samples, cases[0][4], first_ms=first)
         cam.tick(16)
         prefix = L.g.expected_path(103, number, "JSONL").rsplit(".", 1)[0] + "."
         assert not any(path.startswith(prefix) for path in cam.out), cam.status()
@@ -93,14 +113,21 @@ def verify(model):
 def main():
     if not __debug__:
         raise RuntimeError("verification requires assertions")
-    U.configure()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sq", nargs=2, metavar=("CAPTURE", "PLAYBACK"))
+    sq = parser.parse_args().sq
+    U.configure(sq)
     import camera_model as model
 
-    assert len(U.PAGES) == 236 and len(L.VIDEO) == 100
-    assert len({qid for _, qid, _, _ in U.PAGES}) == 100
-    assert {(fmt, qid) for fmt, qid, _, _ in U.PAGES if fmt != U.MOV} == {
-        (fmt, qid) for (fmt, _, _), ids in U.EXTRA.items() for qid in ids
-    }
+    if sq:
+        assert U.PAGES and all(key[0] == U.MOV for key in U.PAGES)
+        assert all(v[0] == sq[0] for v in L.VIDEO.values())
+    else:
+        assert len(U.PAGES) == 236 and len(L.VIDEO) == 100
+        assert len({qid for _, qid, _, _ in U.PAGES}) == 100
+        assert {(fmt, qid) for fmt, qid, _, _ in U.PAGES if fmt != U.MOV} == {
+            (fmt, qid) for (fmt, _, _), ids in U.EXTRA.items() for qid in ids
+        }
     for (fmt, qid, driver, pixel), page in U.PAGES.items():
         assert 0 <= fmt < 16 and 0 <= qid < 4096 and 0 <= driver < 128 and 0 < page < 256
         if pixel:
@@ -118,11 +145,13 @@ def main():
         camera_tested=False,
         camera_tested_modes=[],
         modes={"CHECK": 0, "UNIV": 8},
-        format="MOV / MP4 / MP4 Lite FULL / APS-C / Pixel",
+        format="MOV S&Q" if sq else "MOV / MP4 / MP4 Lite FULL / APS-C / Pixel",
         area_address=hex(U.AREA),
         quality_address=hex(U.QUALITY),
         driver_address=hex(L.ACTIVE_DRIVER),
-        scope="Stock real-time only, no S&Q or dynamic crops",
+        scope=f"Experimental MOV S&Q {sq[0]} to {sq[1]}"
+        if sq
+        else "Stock real-time only, no S&Q or dynamic crops",
         sensor_timing_measured=False,
         jsonl_only=True,
         profiles=[
@@ -132,6 +161,7 @@ def main():
                 "driver": driver,
                 "area": "Pixel/Pixel" if pixel else "FULL" if driver in U.FULL_DRIVERS else "APS-C",
                 "page": page,
+                "file_rate": sq[1] if sq else L.VIDEO[page][0],
                 "rate": L.VIDEO[page][0],
                 "frame": L.VIDEO[page][1],
                 "crop": L.VIDEO[page][2],
@@ -143,6 +173,8 @@ def main():
     manifest["memory"]["capacity_seconds"].pop("gcsv_only")
     manifest["logger_change"]["effect"] = "Combined JSONL only for recognized profiles with valid timing."
     dest = HERE / "dist"
+    if sq:
+        dest = dest / ("SQ-" + "-".join(sq))
     dest.mkdir(exist_ok=True)
     (dest / "manifest.json").write_bytes(model.build_pack.manifest_bytes(manifest))
     with zipfile.ZipFile(dest / "UNIV.zip", "w") as z:
