@@ -16,8 +16,8 @@
 
 | 语言包 / 组件 | 压缩包 | 大小 / 核心 | Zip SHA-256 |
 | --- | --- | ---: | --- |
-| **中文界面 · 最新正式版（`v1.1.0`）** | [S9_0210_1.1.0_CN.zip](03_osd_firmware_pack/S9_0210_1.1.0_CN.zip) (`8 文件`) | `63,883 B` / `S9CORE` `41,232 B` | `863358b59eec37d91fab258191106016657efa931121a919d8f0a4e776e19e22` |
-| **English UI · Latest Release (`v1.1.0`)** | [S9_0210_1.1.0_EN.zip](03_osd_firmware_pack/S9_0210_1.1.0_EN.zip) (`8 文件`) | `64,064 B` / `S9CORE` `41,280 B` | `8d4dc04e1d740b9a8c56dab3980095a40e0cb7b00c693345b621f25c370d0743` |
+| **中文界面 · 最新正式版（`v1.1.0`）** | [S9_0210_1.1.0_CN.zip](03_osd_firmware_pack/S9_0210_1.1.0_CN.zip) (`8 文件`) | `73,755 B` / `S9CORE` `41,232 B` | `be40fa6a96d557fbbdee6f9efb3da124e5d2b5f90785a721ddfae343392e891a` |
+| **English UI · Latest Release (`v1.1.0`)** | [S9_0210_1.1.0_EN.zip](03_osd_firmware_pack/S9_0210_1.1.0_EN.zip) (`8 文件`) | `73,901 B` / `S9CORE` `41,280 B` | `efe9e45b038b633c61febf8cb5e89ad4837b2af12afa9fb7646b3133ae784f3d` |
 | **上一版归档（`v1.0.9`，7 文件）** | [CN](03_osd_firmware_pack/S9_0210_1.0.9_CN.zip) / [EN](03_osd_firmware_pack/S9_0210_1.0.9_EN.zip) | `54.5 / 54.6 KB` | 不含 ProRes LT、ARRI VA 与 `UNIV` 陀螺仪 |
 | **Android 手机端底座刷写 App（`v2.2.1` · 双语）** | [LatentVenus-BaseFlasher-2.2.1.apk](05_android_base_flasher/LatentVenus-BaseFlasher-2.2.1.apk) | `117,967 B`（内置 `lv-plan/1`） | `f762d3eec30b01b22fe66f83276c5f05212db1c4307e48a733494d7920e202f5` |
 
@@ -43,7 +43,7 @@
 - **Live View 顶栏 UHD 字体对齐**：`suffix:` 字体样式由无效值 `w3=1` 修正为原厂窄体 HUD 字体 **`w3=9`（`20×36`）**、字距 `20`，`ProRes  UHD 422LT  23.98p  FULL` 基线与字宽完全统一。
 - **ProRes LT（`apcs`）机内回放复用放行**：P09 MOV 解复用器 3 处 `stsd` 检查点（`0x11F03F59C` / `0x11F04196C` / `0x11F05385C`）放行 `apcs` → `apcn`；落盘 `.MOV` 维持标准 `apcs` FourCC 不变。
 - **ARRI LogC3 实时 Log View Assist 原生集成**（**[PR #11](https://github.com/wlxz-v/latent-venus/pull/11)** · `@andrewkng`）：`S9AUTO.BIN` 内置 `0x11C56AC84` 与 `0x11C8D8EC0` 两处带校验守卫写，实时监看生效、录制不受影响（回放仍受素材 MakerNote tag `0x89` 控制）。
-- **陀螺仪 + IBIS `UNIV` 自动识别 & `12-bit S35` 实验包**（**[PR #12](https://github.com/wlxz-v/latent-venus/pull/12)** · `@yshui1`）：正式包内置 **`S9GYRA.BIN`** + `S9GYRO.DAT` + `S9GYRO.CFG`（默认 `MODE=UNIV`，可改 `MODE=OFF` 关闭）；源码树同步合入 `12-bit S35` 及后续实验性 `MP4 / Lite / S&Q` 检测提交与支持矩阵文档 [docs/S9_RECORDING_GYRO_SUPPORT.md](docs/S9_RECORDING_GYRO_SUPPORT.md)。
+- **陀螺仪 + IBIS 全格式 `UNIV` 自动识别 & `12-bit S35` 实验包**（**[PR #12](https://github.com/wlxz-v/latent-venus/pull/12)** · `@yshui1`）：正式包已内置全格式 **`UNIV` (`9dc0332`)**（`S9GYRA.BIN` 未变 + 更新 `S9GYRO.DAT` `352,768 B` / `S9GYRO.CFG` `116 B`，默认 `MODE=UNIV`：覆盖原厂 MOV / MP4 / Lite · FULL / APS-C / Pixel-Pixel + 自动 MOV S&Q，80 s 环缓；可改 `MODE=OFF` 关闭）；源码树同时包含 `12-bit S35` 与支持矩阵文档 [docs/S9_RECORDING_GYRO_SUPPORT.md](docs/S9_RECORDING_GYRO_SUPPORT.md)。
 - **`S9AUTO.BIN` v3 唤醒链路根治修复** + **热重启移植归档**（**[PR #8](https://github.com/wlxz-v/latent-venus/pull/8)** · `@YlmfGo`）：消除 `0x11F604000` 活跃固件代码覆盖，改用 `S9PL` 池 4 KB 尾页 `[H+0x4E000, H+0x4F000)` 并用后清零；遵守 AAPCS64 与 DMA `dc civac`；PR #11/#12 前移至 `S9CORE.__entry` 之前消除竞态与锚点冲突，增加热重启零 I/O 守卫。完整变更与校验见 [RELEASE_NOTES_1.1.0.md](03_osd_firmware_pack/RELEASE_NOTES_1.1.0.md)。
 - **完整继承 `v1.0.1–v1.0.9` 全部能力**：4 档独立 HFR 100/120p（安全载体 `0x00FB`）、UHS-I SDR104 默认启用、17 点位拍照电子快门 `1/16000s`、外置字库 `S9FONT.BIN`（`S9F1`）、T43 模式切换取景比例修复、Layer0 唤醒守护、`S9LOG.BIN` / `S9LOG_PREV.BIN` 黑匣子与可开关 `模式状态码`（`HEX BADGE`）。
 
@@ -65,8 +65,8 @@ latent-venus/                                  [根目录：总项目]
 ├── 03_osd_firmware_pack/                      [③ 通用 5 栏多语言 OSD 固件包（最新正式版 v1.1.0，8 文件）]
 │   ├── README.md                              中英双语索引、SHA-256 清单与部署步骤
 │   ├── RELEASE_NOTES_1.1.0.md                 v1.1.0 正式版发布说明（CN/EN）
-│   ├── S9_0210_1.1.0_CN.zip / .json           最新中文 UI 8 文件包（63,883 B）+ 校验清单
-│   ├── S9_0210_1.1.0_EN.zip / .json           最新纯英文 UI 8 文件包（64,064 B）+ 校验清单
+│   ├── S9_0210_1.1.0_CN.zip / .json           最新中文 UI 8 文件包（73,755 B）+ 校验清单
+│   ├── S9_0210_1.1.0_EN.zip / .json           最新纯英文 UI 8 文件包（73,901 B）+ 校验清单
 │   ├── prores_fullheight/                     [5 档满高 ProRes LT + 原厂 3 格矢量磁贴 UI + apcs 回放放行源码 · PR #9]
 │   ├── warmboot/ src/ tests/                  [v1.0.6 热重启唤醒修复移植与测试 · PR #8]
 │   ├── decode_s9log.py                        S9LOG.BIN / S9LOG_PREV.BIN 解码器
@@ -121,7 +121,7 @@ latent-venus/                                  [根目录：总项目]
 | --- | --- | --- |
 | **`@vetmiker`** | [`PR #9`](https://github.com/wlxz-v/latent-venus/pull/9) | 贡献 **5 档满高 ProRes LT**（`6K`/`6:5`/`C4K`/`4:3`/`UHD`）核心实现与测试套件（`v1.1.0` 在此基础上升级原厂 3 格矢量磁贴 UI 与 `apcs` 回放放行） |
 | **`@andrewkng`** | [`PR #11`](https://github.com/wlxz-v/latent-venus/pull/11) | 贡献 `02_sd_autostart_packs/arri_va_fix/`（ARRI LogC3 实时 Log View Assist 双守卫写入，已合入 `v1.1.0`）及回放 MakerNote tag `0x89` 根因分析 |
-| **`@yshui1`** | [`PR #5`](https://github.com/wlxz-v/latent-venus/pull/5) · [`PR #12`](https://github.com/wlxz-v/latent-venus/pull/12) | 贡献 `gyro_ibis_logger` v1.7（MIT）、`UNIV` 原厂 MOV/MP4 自动识别、`12-bit S35` 变形宽银幕包与录制支持矩阵文档（MOV `UNIV` 已合入 `v1.1.0`） |
+| **`@yshui1`** | [`PR #5`](https://github.com/wlxz-v/latent-venus/pull/5) · [`PR #12`](https://github.com/wlxz-v/latent-venus/pull/12) | 贡献 `gyro_ibis_logger` v1.7（MIT）、全格式 `UNIV`（`9dc0332`：MOV / MP4 / Lite · FULL / APS-C / Pixel-Pixel + 自动 MOV S&Q，80 s 环缓，已集成进 `v1.1.0`）、`12-bit S35` 变形宽银幕包与录制支持矩阵文档 |
 | **`@YlmfGo`** | [`PR #8`](https://github.com/wlxz-v/latent-venus/pull/8) | 贡献 `v1.0.6` 热重启 OSD 唤醒修复移植（`03_osd_firmware_pack/warmboot/`、`src/` 与测试套件） |
 | **`@blink1xxxx1`** | [`lumix-s9-mod` PR #4](https://github.com/wlxz-v/lumix-s9-mod/pull/4)（`eed6470`） | 贡献**真 14-bit RAW 静态读出**（`S18` / `0x0112`，`画质解锁 → RAW14bit`） |
 | **`@JimiZhou`** | [`PR #2`](https://github.com/wlxz-v/latent-venus/pull/2)（由 **`@scope-mobile`** 合并） | 贡献 `02_sd_autostart_packs/sd_playback_fix/`（`S9AUTO.BIN` `1,896 B`），修复高速卡回放黑屏卡顿 |
@@ -141,8 +141,8 @@ latent-venus/                                  [根目录：总项目]
 
 See the standalone English overview in **[README_EN.md](README_EN.md)** and the full bilingual **`v1.1.0`** changelog & checksums in **[03_osd_firmware_pack/RELEASE_NOTES_1.1.0.md](03_osd_firmware_pack/RELEASE_NOTES_1.1.0.md)**.
 
-- **Latest English UI (`v1.1.0`, 8 files, pure ASCII, camera verified)**: [`03_osd_firmware_pack/S9_0210_1.1.0_EN.zip`](03_osd_firmware_pack/S9_0210_1.1.0_EN.zip) (`64,064 B`, SHA-256 `8d4dc04e1d740b9a8c56dab3980095a40e0cb7b00c693345b621f25c370d0743`)
-- **Latest Chinese UI (`v1.1.0`, 8 files, camera verified)**: [`03_osd_firmware_pack/S9_0210_1.1.0_CN.zip`](03_osd_firmware_pack/S9_0210_1.1.0_CN.zip) (`63,883 B`, SHA-256 `863358b59eec37d91fab258191106016657efa931121a919d8f0a4e776e19e22`)
+- **Latest English UI (`v1.1.0`, 8 files, pure ASCII, full-format `UNIV` `9dc0332`)**: [`03_osd_firmware_pack/S9_0210_1.1.0_EN.zip`](03_osd_firmware_pack/S9_0210_1.1.0_EN.zip) (`73,901 B`, SHA-256 `efe9e45b038b633c61febf8cb5e89ad4837b2af12afa9fb7646b3133ae784f3d`)
+- **Latest Chinese UI (`v1.1.0`, 8 files, full-format `UNIV` `9dc0332`)**: [`03_osd_firmware_pack/S9_0210_1.1.0_CN.zip`](03_osd_firmware_pack/S9_0210_1.1.0_CN.zip) (`73,755 B`, SHA-256 `be40fa6a96d557fbbdee6f9efb3da124e5d2b5f90785a721ddfae343392e891a`)
 - **Android Base Flasher App (`v2.2.1`, Bilingual CN/EN, Material Design 3)**: [`05_android_base_flasher/LatentVenus-BaseFlasher-2.2.1.apk`](05_android_base_flasher/LatentVenus-BaseFlasher-2.2.1.apk) (`117,967 B`, SHA-256 `f762d3eec30b01b22fe66f83276c5f05212db1c4307e48a733494d7920e202f5`)
 - **Merged PRs**: `#8` (`@YlmfGo`), `#9` (`@vetmiker`), `#11` (`@andrewkng`), `#12` (`@yshui1`).
 - **Mode mutual exclusion**: `ProRes LT (0x011D)` is intentionally mutually exclusive with **`6K 2.37:1 (S2 / 0x0102)`** and **`4.6K 6:5 (S21 / 0x0115)`** (shared 6K Open Gate ISP site `0x11CA8E054`; preflight fails closed). Return to `MOV` and turn OFF `ProRes LT` under `QUALITY` before enabling `S2`/`S21` (and vice versa); all other 15 video modes are unaffected.

@@ -5,8 +5,8 @@
 ![Latent Venus v1.1.0 中文宣传图](previews/promo_v110_zh_16x9.png)
 
 > **最新双语言正式版 / Latest Official Dual-Language Release**
-> - 中文版：**`S9_0210_1.1.0_CN.zip`**（`63,883 B`，8 文件，SHA-256 `863358b59eec37d91fab258191106016657efa931121a919d8f0a4e776e19e22`）
-> - English UI：**`S9_0210_1.1.0_EN.zip`**（`64,064 B`，8 文件，SHA-256 `8d4dc04e1d740b9a8c56dab3980095a40e0cb7b00c693345b621f25c370d0743`）
+> - 中文版：**`S9_0210_1.1.0_CN.zip`**（`73,755 B`，8 文件，SHA-256 `be40fa6a96d557fbbdee6f9efb3da124e5d2b5f90785a721ddfae343392e891a`）
+> - English UI：**`S9_0210_1.1.0_EN.zip`**（`73,901 B`，8 文件，SHA-256 `efe9e45b038b633c61febf8cb5e89ad4837b2af12afa9fb7646b3133ae784f3d`）
 > - **状态**：**实机验证正常**（`100% RAM-only` 运行，零 Flash / EEPROM 写入；需 FW 0210 + State 8 底座）
 
 ---
@@ -31,9 +31,9 @@
 - 在 `S9AUTO.BIN` 中集成 `arri_va_fix` 的两处前置校验守卫写：`0x11C56AC84`（`PRED_A` 提前返回改 `nop`）与 `0x11C8D8EC0`（`isVLogPair` 尾跳至 `isLogOrARRI`），写前严格校验原厂指令字，不符整处跳过。
 - 实机录制不受影响（`ffprobe` 核验）；回放模式仍受素材 MakerNote tag `0x89` 控制（详见 [`02_sd_autostart_packs/arri_va_fix/README.md`](../02_sd_autostart_packs/arri_va_fix/README.md)）。
 
-#### ③ 陀螺仪 + IBIS `UNIV` 自动识别集成 & 源码新增 12-bit S35 实验包（PR #12 · `@yshui1`）
-- 正式包内置 **`S9GYRA.BIN`**（`1,396 B`）、**`S9GYRO.DAT`**（`135,168 B`）及 **`S9GYRO.CFG`**（默认 **`MODE=UNIV`**，无需再手动按模式切档即可自动识别原厂 MOV 模式并写 Gyroflow `.JSONL`；若不需要陀螺仪记录可将 `S9GYRO.CFG` 首行改为 `MODE=OFF`）。
-- 仓库源码树已同步合入 PR #12 完整分支（含 `12-bit S35` 变形宽银幕包与后续实验性 `MP4 / Lite / Pixel-Pixel / S&Q` 检测提交 `5da661e`..`9dc0332`）；注：`v1.1.0` 发布包内 `S9GYRA.BIN` 对应经实机验证的 `bf81c9a`（MOV `UNIV`）。
+#### ③ 陀螺仪 + IBIS 全格式 `UNIV` 自动识别集成 & 源码新增 12-bit S35 实验包（PR #12 · `@yshui1`）
+- 正式包内置 **`S9GYRA.BIN`**（`1,396 B`，与原 `v1.1.0` 逐字节一致）、**`S9GYRO.DAT`**（`352,768 B`，688 扇区）及 **`S9GYRO.CFG`**（`116 B`，默认 **`MODE=UNIV`**），升级为 **`9dc0332` 全格式 `UNIV`**：自动识别原厂 **MOV / MP4 / MP4 Lite · FULL / APS-C / Pixel-to-Pixel** 及**实验性自动 MOV S&Q**（共 236 种实时 + 158 种 S&Q 组合，100 个质量 ID 经 FW 0210 P05/P06 镜像核验）并写 Gyroflow `.JSONL`（未落盘共享环缓存上限 **80 秒**；拍摄常规项请关闭电子防抖与实时裁切；若不需要陀螺仪记录可将 `S9GYRO.CFG` 首行改为 `MODE=OFF`）。
+- 仓库源码树同时包含 `12-bit S35` 变形宽银幕包与 `geometry.py` 帧级裁切矩形监控工具；注：其余 5 个核心 OSD / ProRes LT / ARRI 文件与已实机验证的 `v1.1.0` 逐字节一致。
 
 #### ④ `S9AUTO.BIN` v3 唤醒链路根治修复 + 热重启移植归档（PR #8 · `@YlmfGo`）
 - 以官方稳定 `1.0.9 S9AUTO.BIN` 为底座，彻底修复早期合并包中 PR #12 `S9GYRA` 读卡链的 4 处根因缺陷：
@@ -60,8 +60,8 @@
 
 | 语言包 | 大小 | Zip SHA-256 | 校验清单 |
 | --- | ---: | --- | --- |
-| **`S9_0210_1.1.0_CN.zip`** | `63,883 B` | `863358b59eec37d91fab258191106016657efa931121a919d8f0a4e776e19e22` | [S9_0210_1.1.0_CN.json](S9_0210_1.1.0_CN.json) |
-| **`S9_0210_1.1.0_EN.zip`** | `64,064 B` | `8d4dc04e1d740b9a8c56dab3980095a40e0cb7b00c693345b621f25c370d0743` | [S9_0210_1.1.0_EN.json](S9_0210_1.1.0_EN.json) |
+| **`S9_0210_1.1.0_CN.zip`** | `73,755 B` | `be40fa6a96d557fbbdee6f9efb3da124e5d2b5f90785a721ddfae343392e891a` | [S9_0210_1.1.0_CN.json](S9_0210_1.1.0_CN.json) |
+| **`S9_0210_1.1.0_EN.zip`** | `73,901 B` | `efe9e45b038b633c61febf8cb5e89ad4837b2af12afa9fb7646b3133ae784f3d` | [S9_0210_1.1.0_EN.json](S9_0210_1.1.0_EN.json) |
 
 | 文件 | 大小（CN / EN） | SHA-256 |
 | --- | ---: | --- |
@@ -72,12 +72,12 @@
 | `S9MOD.CFG` | `28 B` | `9324b33216dd675de81bf7fef6aa4f8363ae1bb068f60dcb8be8791aba75bce5` |
 | `S9FONT.BIN` | `20,088 B` | `ee72c799b5e25b86f0e9169e95160292ecfec36c862549fbc5b1159d3bc28f5e` |
 | `S9GYRA.BIN` | `1,396 B` | `28c69f85e635b159e96c6978243e796be1c0895773fe4888da01d552ff8dc7f4` |
-| `S9GYRO.DAT` | `135,168 B` | `92ee8b90f28d9166789fe9e3ef909b5b38ac1575f7ae3c1b185c94cbf6ff122d` |
-| `S9GYRO.CFG` | `76 B` | `6da76d8769cfb44aa3c2f3aa6d615f23fd037970e5fef7f55444ccebbb90666a` |
+| `S9GYRO.DAT` | `352,768 B` | `6d717b111b013dfa733f46aa19565fea295aa523092f2625de434d06b25df3c2` |
+| `S9GYRO.CFG` | `116 B` | `715a182e6a6d7d91c2925e1d38b9b40dce763ca207d21eddb6577b4f5ce5ebc0` |
 
 ### 4. 验证记录
-- **实机测试**：机主已确认 `1.1.0-test v4` 真机测试正常（正式版 `v1.1.0` 仅将 `S9CORE.BIN` 标题从 `S9 1.1.0-test` 改为 `S9 1.1.0` 并重算 4 字节 `S9A2` 校验）。
-- **离线回归与仿真**：`test_package.py` CN/EN 全过（Q 开关、开机重放、互斥、112 组 preview、apply/rollback）；Unicorn P09 `apcs` 放行 `18/18`、Q.MENU 钩子 `27/27`、`S9AUTO` v3 正负例全过；Hesperus 冷启动 11 处挂钩 + `BADGE_ARENA` + PR11 ARRI + PR12 GYRA + `BACK+Q` 唤醒全部通过；`S9AUTO`/`S9CORE`/`S9GYRA` 均通过 `card.verify`。
+- **实机测试**：核心 6 文件（`S9AUTO`/`S9CORE`/`S9MOD.PKG`/`S9MOD.CFG`/`S9FONT`/`S9GYRA`）与机主已实测通过的 `1.1.0-test v4` / 初版 `v1.1.0` 逐字节一致；本次原地更新的全格式 `UNIV` (`9dc0332`) `S9GYRO.DAT` / `S9GYRO.CFG` 已完成离线与 Hesperus 全链路校验（真机 MP4 / Lite / Pixel-Pixel / S&Q 同步待进一步实拍复核）。
+- **离线回归与仿真**：`test_package.py` CN/EN 全过；Unicorn P09 `apcs` 放行 `18/18`、Q.MENU 钩子 `27/27`、`S9AUTO` v3 正负例全过；全格式 `UNIV`（`verify_ids.py` 100 ID + `test_geometry.py` `3/3` + Unicorn **399/399** 应记录片段、`lost 0`、`status writes failed 0`）；Hesperus 冷启动 679 个不可变扇区（`334,896 B`）逐字节一致 + PR11 ARRI + PR12 GYRA + **3/3 `BACK+Q` 唤醒**全部通过；`S9AUTO`/`S9CORE`/`S9GYRA` 均通过 `card.verify`。
 
 ### 5. 升级与回滚
 1. 确认相机为 **FW 0210** 且已刷入 **State 8** 底座。
@@ -113,13 +113,13 @@
   - Added 3 P09 MOV demuxer `stsd` hooks (`0x11F03F59C`, `0x11F04196C`, `0x11F05385C`) passing `apcs` through as `apcn` for in-camera playback while keeping standard `apcs` FourCC on disk.
   - **Intentional mutual exclusion with `6K 2.37:1` & `4.6K 6:5`**: `ProRes LT (0x011D)` shares the 6K Open Gate ISP site `0x11CA8E054` with **`6K 2.37:1 (S2 / 0x0102)`** and **`4.6K 6:5 (S21 / 0x0115)`**; preflight intentionally fails closed to prevent geometry/framing bugs. Return to `MOV` and turn OFF `ProRes LT` under `QUALITY` (commit with half-shutter) before enabling `S2`/`S21`, and exit `S2`/`S21` before enabling `ProRes LT` (all other 15 video modes are unaffected).
 - **ARRI LogC3 Live Log View Assist Integrated** (PR #11 by **`@andrewkng`**): two guarded writes (`0x11C56AC84`, `0x11C8D8EC0`) built into `S9AUTO.BIN`. Recording is untouched; playback remains governed by clip MakerNote tag `0x89`.
-- **UNIV Gyro + IBIS Logger Integrated & 12-bit S35 in Source Tree** (PR #12 by **`@yshui1`**): bundles `S9GYRA.BIN` + `S9GYRO.DAT` + `S9GYRO.CFG` (default `MODE=UNIV`, built from camera-tested `bf81c9a` MOV UNIV; newer experimental MP4/Lite/S&Q commits `5da661e`..`9dc0332` and `12-bit S35` packs are merged in source). Set `MODE=OFF` in `S9GYRO.CFG` to disable logging.
+- **Full-Format `UNIV` Gyro + IBIS Logger Integrated & 12-bit S35 in Source Tree** (PR #12 by **`@yshui1`**): bundles `S9GYRA.BIN` (unchanged, `1,396 B`) + refreshed `S9GYRO.DAT` (`352,768 B`, 688 sectors) + `S9GYRO.CFG` (`116 B`, default `MODE=UNIV`) built from **`9dc0332`**, covering stock **MOV / MP4 / MP4 Lite · FULL / APS-C / Pixel-to-Pixel** plus experimental auto **MOV S&Q** (236 real-time + 158 S&Q combinations, 100 quality IDs verified against FW 0210 P05/P06; 80 s unwritten ring buffer; disable E-Stabilization & Live Cropping). Set `MODE=OFF` in `S9GYRO.CFG` to disable logging.
 - **`S9AUTO.BIN` v3 Wake Fix** + **PR #8 (`@YlmfGo`)**: moved PR #11/#12 execution before `S9CORE.__entry`, replaced active firmware clobber `0x11F604000` with zeroed 4 KB `S9PL` tail `[H+0x4E000, H+0x4F000)`, enforced AAPCS64 callee-saved registers, added DMA `dc civac` + warm-boot zero-I/O guards, and merged `@YlmfGo`'s `v1.0.6` warm-reboot port under `03_osd_firmware_pack/warmboot/`.
 - **Title finalized**: `S9CORE.BIN` display title updated from `S9 1.1.0-test` → **`S9 1.1.0`** (9-byte surgical diff: 5 title bytes + 4-byte `S9A2` FNV-1a32 CRC, verified with `card.verify`).
 
 ### 2. Downloads & SHA-256 (8 Files per Archive)
-- **English UI**: [`S9_0210_1.1.0_EN.zip`](S9_0210_1.1.0_EN.zip) (`64,064 B`, SHA-256 `8d4dc04e1d740b9a8c56dab3980095a40e0cb7b00c693345b621f25c370d0743`, [manifest](S9_0210_1.1.0_EN.json))
-- **Chinese UI**: [`S9_0210_1.1.0_CN.zip`](S9_0210_1.1.0_CN.zip) (`63,883 B`, SHA-256 `863358b59eec37d91fab258191106016657efa931121a919d8f0a4e776e19e22`, [manifest](S9_0210_1.1.0_CN.json))
+- **English UI**: [`S9_0210_1.1.0_EN.zip`](S9_0210_1.1.0_EN.zip) (`73,901 B`, SHA-256 `efe9e45b038b633c61febf8cb5e89ad4837b2af12afa9fb7646b3133ae784f3d`, [manifest](S9_0210_1.1.0_EN.json))
+- **Chinese UI**: [`S9_0210_1.1.0_CN.zip`](S9_0210_1.1.0_CN.zip) (`73,755 B`, SHA-256 `be40fa6a96d557fbbdee6f9efb3da124e5d2b5f90785a721ddfae343392e891a`, [manifest](S9_0210_1.1.0_CN.json))
 
 ### 3. Deployment
 1. Ensure **DC-S9 FW 0210** with **State 8** base installed.
@@ -129,5 +129,5 @@
 5. **Rollback**: delete the 8 files from the SD card root and pull the battery for 30 seconds.
 
 ### 4. Verification & Contributors
-- **Real-camera verified** by the maintainer on `1.1.0-test v4` (official `v1.1.0` changes only the menu title string & 4-byte `S9A2` CRC). Offline suites: `test_package.py` CN/EN PASS, Unicorn P09 `apcs` `18/18` PASS, Q.MENU `27/27` PASS, `S9AUTO` v3 positive/negative tests PASS, Hesperus cold-boot + 11 hooks + ARRI + GYRA + wake PASS.
+- **Verification**: Core 6 files (`S9AUTO`/`S9CORE`/`S9MOD.PKG`/`S9MOD.CFG`/`S9FONT`/`S9GYRA`) are byte-identical to camera-verified `1.1.0-test v4` / initial `v1.1.0`. Refreshed full-format `UNIV` (`9dc0332`) `S9GYRO.DAT`/`S9GYRO.CFG` passed `verify_ids.py` (100 IDs), `test_geometry.py` (`3/3`), Unicorn (`399/399` clips, `lost 0`, `status writes failed 0`), and Hesperus (`679` immutable RAM sectors / `334,896 B` byte-matched, `3/3` `BACK+Q` wakes PASS); real-camera sync checks for MP4 / Lite / Pixel-Pixel / S&Q remain pending. Offline suites: `test_package.py` CN/EN PASS, Unicorn P09 `apcs` `18/18` PASS, Q.MENU `27/27` PASS, `S9AUTO` v3 tests PASS.
 - Huge thanks to **`@vetmiker`** (PR #9), **`@andrewkng`** (PR #11), **`@yshui1`** (PR #5/#12), **`@YlmfGo`** (PR #8), **`@blink1xxxx1`** (`lumix-s9-mod` PR #4), **`@JimiZhou`** (PR #2, merged by **`@scope-mobile`**), **BetterS9 `fw_0210.h`**, **`hesperus-emulator`** (`v0.8.1`), and **`@wlxz-v`**.

@@ -7,15 +7,15 @@
 ## 中文
 
 > **最新双语言正式版：`v1.1.0` — `S9_0210_1.1.0_CN.zip`（中文）/ `S9_0210_1.1.0_EN.zip`（纯英文 ASCII）** · **实机验证正常**  
-> **本版重点**：正式合入社区 **PR #8 / #9 / #11 / #12**！新增 **5 档满高 ProRes LT（`6K` / `6:5` / `4:3` / `C4K` / `UHD`）+ 原厂 3 格矢量磁贴 UI**（Rec Quality / MENU / 视频 Q.MENU 底部 5 档栏）、**Live View 窄体 HUD 字体对齐（`w3=9`）**、**ProRes LT（`apcs`）机内回放复用放行**、**ARRI LogC3 实时 Log View Assist**、**陀螺仪 + IBIS `UNIV` 自动识别（内置 `S9GYRA.BIN`）** 及 **`S9AUTO.BIN` v3 唤醒链路根治修复**。  
+> **本版重点**：正式合入社区 **PR #8 / #9 / #11 / #12**！新增 **5 档满高 ProRes LT（`6K` / `6:5` / `4:3` / `C4K` / `UHD`）+ 原厂 3 格矢量磁贴 UI**（Rec Quality / MENU / 视频 Q.MENU 底部 5 档栏）、**Live View 窄体 HUD 字体对齐（`w3=9`）**、**ProRes LT（`apcs`）机内回放复用放行**、**ARRI LogC3 实时 Log View Assist**、**陀螺仪 + IBIS 全格式 `UNIV` 自动识别（`9dc0332`：MOV / MP4 / Lite · FULL / APS-C / Pixel-Pixel · 自动 MOV S&Q，80 s 环缓）** 及 **`S9AUTO.BIN` v3 唤醒链路根治修复**。  
 > ⚠️ **8 个文件（含外置字库 `S9FONT.BIN` 与 `S9GYRA.BIN`）**：解压**任一**语言包内全部 **8 个文件**到 SD 卡根目录即可。切勿混拷不同语言包或与旧版 / 独立自启包混用。
 
 ### 版本选择表
 
 | 语言 / 版本 | 压缩包 | 大小 | `S9CORE.BIN` | 状态 |
 | --- | --- | ---: | ---: | --- |
-| **中文界面 · 最新正式版（`v1.1.0`）** | [S9_0210_1.1.0_CN.zip](S9_0210_1.1.0_CN.zip) | `63,883 B` (8 文件) | `41,232 B` | **实机验证正常** · 合入 PR #8/#9/#11/#12 + 原厂 3 格矢量磁贴 + `apcs` 回放放行 |
-| **English UI · Latest Release (`v1.1.0`)** | [S9_0210_1.1.0_EN.zip](S9_0210_1.1.0_EN.zip) | `64,064 B` (8 文件) | `41,280 B` | **Camera verified** · pure ASCII, same `v1.1.0` feature set |
+| **中文界面 · 最新正式版（`v1.1.0`）** | [S9_0210_1.1.0_CN.zip](S9_0210_1.1.0_CN.zip) | `73,755 B` (8 文件) | `41,232 B` | **核心实机验证 + 全格式 `UNIV` (`9dc0332`) 已更新** · PR #8/#9/#11/#12 + 原厂 3 格矢量磁贴 + `apcs` 回放放行 |
+| **English UI · Latest Release (`v1.1.0`)** | [S9_0210_1.1.0_EN.zip](S9_0210_1.1.0_EN.zip) | `73,901 B` (8 文件) | `41,280 B` | **Core camera verified + full-format `UNIV` (`9dc0332`)** · pure ASCII, same `v1.1.0` feature set |
 | **上一版归档（`v1.0.9`，7 文件）** | [CN](S9_0210_1.0.9_CN.zip) / [EN](S9_0210_1.0.9_EN.zip) | `54.5 / 54.6 KB` | `41.2 KB` | 不含 ProRes LT、ARRI VA 与 `UNIV` 陀螺仪集成 |
 | **历史归档（`v1.0.6`，7 文件）** | [CN](S9_0210_1.0.6_CN.zip) / [EN](S9_0210_1.0.6_EN.zip) | `53.1 / 53.3 KB` | `38.3 KB` | 含 `0x0118/0x011B` NTSC 起录修复（真机已验 `119.88p`） |
 | **热重启移植包（`warmboot/` · PR #8）** | [warmboot/README.md](warmboot/README.md) | `52.4 KB` | — | `@YlmfGo` 贡献的 `v1.0.6` 热重启修复独立包 |
@@ -47,7 +47,7 @@
 
 1. 确认相机为 **FW 0210** 且已刷入 **State 8** 底座。
 2. 备份并清除 SD 卡根目录旧版 mod 文件，解压 **`S9_0210_1.1.0_CN.zip`** 或 **`S9_0210_1.1.0_EN.zip`**，将全部 **8 个文件**复制到 SD 卡根目录：
-   - `S9AUTO.BIN`、`S9CORE.BIN`、`S9MOD.PKG`、`S9MOD.CFG`、`S9FONT.BIN`、`S9GYRA.BIN`、`S9GYRO.DAT`、`S9GYRO.CFG`（默认 `MODE=UNIV`，不需要陀螺仪记录时可改为 `MODE=OFF`）。
+   - `S9AUTO.BIN`、`S9CORE.BIN`、`S9MOD.PKG`、`S9MOD.CFG`、`S9FONT.BIN`、`S9GYRA.BIN`、`S9GYRO.DAT`、`S9GYRO.CFG`（默认 `MODE=UNIV` 全格式自动识别：MOV / MP4 / Lite · FULL / APS-C / Pixel-Pixel · 自动 MOV S&Q，80 s 环缓；拍摄常规项请关电子防抖与实时裁切；不需要陀螺仪记录时可改为 `MODE=OFF`）。
 3. 拔 USB → 关机 → **拆电池静置 30 秒** → 装回电池正常开机。
 4. 默认同时按 **`BACK + Q`** 唤醒（`扩展设置 → 唤醒按键` 可选 `BACK+Q` / `单按Q` / `2xBACK` / `2xQ`）。
 5. **回滚**：删除 SD 卡根目录上述 8 个文件 → 拔电池 30 秒 → 正常开机。
@@ -68,11 +68,11 @@
 
 ![Latent Venus v1.1.0 English Banner](previews/promo_v110_en_16x9.png)
 
-> **Latest Official Dual-Language Release: `v1.1.0` (`S9_0210_1.1.0_EN.zip` pure-ASCII English & `S9_0210_1.1.0_CN.zip` Chinese) — 8 files, camera verified.**  
-> Merges **PR #8 (`@YlmfGo`)**, **PR #9 (`@vetmiker`)**, **PR #11 (`@andrewkng`)**, and **PR #12 (`@yshui1`)**, adding 5 full-height ProRes LT modes with **native 3-cell vector tiles** across Rec Quality / MENU / Video Q.MENU, **condensed `w3=9` Live View HUD alignment**, **P09 `apcs` playback demuxer passthrough**, **ARRI LogC3 live View Assist**, **`UNIV` gyro + IBIS auto-detection (`S9GYRA.BIN`)**, and the **`S9AUTO.BIN` v3 wake fix**.
+> **Latest Official Dual-Language Release: `v1.1.0` (`S9_0210_1.1.0_EN.zip` pure-ASCII English & `S9_0210_1.1.0_CN.zip` Chinese) — 8 files.**  
+> Merges **PR #8 (`@YlmfGo`)**, **PR #9 (`@vetmiker`)**, **PR #11 (`@andrewkng`)**, and **PR #12 (`@yshui1`)**, adding 5 full-height ProRes LT modes with **native 3-cell vector tiles** across Rec Quality / MENU / Video Q.MENU, **condensed `w3=9` Live View HUD alignment**, **P09 `apcs` playback demuxer passthrough**, **ARRI LogC3 live View Assist**, **full-format `UNIV` (`9dc0332`: MOV / MP4 / Lite · FULL / APS-C / Pixel-to-Pixel + experimental auto MOV S&Q, 80 s ring buffer)**, and the **`S9AUTO.BIN` v3 wake fix**.
 
-- **Latest English UI**: [S9_0210_1.1.0_EN.zip](S9_0210_1.1.0_EN.zip) (`64,064 B`, SHA-256 `8d4dc04e1d740b9a8c56dab3980095a40e0cb7b00c693345b621f25c370d0743`, [manifest](S9_0210_1.1.0_EN.json))
-- **Latest Chinese UI**: [S9_0210_1.1.0_CN.zip](S9_0210_1.1.0_CN.zip) (`63,883 B`, SHA-256 `863358b59eec37d91fab258191106016657efa931121a919d8f0a4e776e19e22`, [manifest](S9_0210_1.1.0_CN.json))
+- **Latest English UI**: [S9_0210_1.1.0_EN.zip](S9_0210_1.1.0_EN.zip) (`73,901 B`, SHA-256 `efe9e45b038b633c61febf8cb5e89ad4837b2af12afa9fb7646b3133ae784f3d`, [manifest](S9_0210_1.1.0_EN.json))
+- **Latest Chinese UI**: [S9_0210_1.1.0_CN.zip](S9_0210_1.1.0_CN.zip) (`73,755 B`, SHA-256 `be40fa6a96d557fbbdee6f9efb3da124e5d2b5f90785a721ddfae343392e891a`, [manifest](S9_0210_1.1.0_CN.json))
 - **Release notes & log decoder**: [RELEASE_NOTES_1.1.0.md](RELEASE_NOTES_1.1.0.md) · [decode_s9log.py](decode_s9log.py)
 - **Previous fallbacks**: [v1.0.9 EN](S9_0210_1.0.9_EN.zip) / [CN](S9_0210_1.0.9_CN.zip) · [v1.0.6 EN](S9_0210_1.0.6_EN.zip) / [CN](S9_0210_1.0.6_CN.zip) · [v1.0.5 EN](S9_0210_1.0.5_EN.zip) / [CN](S9_0210_1.0.5_CN.zip)
 
